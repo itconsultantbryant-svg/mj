@@ -1,30 +1,48 @@
 # e_commerce_app
 
+> **RESTRICTED REPOSITORY**  
+> **Primary Developer: Developer**  
+> Contact the primary developer (**Developer**) before installing, editing, or running this project.  
+> Unauthorized local setup is blocked by `scripts/developer-guard.js`.
+
 Markay Hall — multivendor e-commerce marketplace (Next.js 14, Prisma, NextAuth). See [DEPLOYMENT.md](./DEPLOYMENT.md) for Render + Vercel setup.
 
 ---
 
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+## Site status
 
-## Getting Started
+When `SITE_DOWN=true` (default in production), visitors see a loading screen for **11 minutes**, then **404** on all routes.
 
-First, run the development server:
+| Audience | Access |
+|----------|--------|
+| Public visitors | Loading → 404 |
+| Other developers | Must contact **Developer** (primary developer) |
+| Primary developer | Set `PRIMARY_DEVELOPER_ACK=1` locally; use `PRIMARY_DEVELOPER_UNLOCK_KEY` + `/api/dev-unlock?key=…` on production |
+
+To bring the live site back: set `SITE_DOWN=false` on Vercel and redeploy.
+
+---
+
+## Getting Started (primary developer only)
+
+Add to your local `.env`:
+
+```bash
+PRIMARY_DEVELOPER_ACK=1
+SITE_DOWN=false
+```
+
+Then run:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Other developers cloning this repo will be stopped by the guard script and must contact **Developer** first.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
 
 ## Learn More
 
