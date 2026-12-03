@@ -41,8 +41,8 @@ export default async function AdminBackupPage() {
         <CardContent className="space-y-2 text-sm">
           <p>For server-side dumps run from your host:</p>
           <pre className="rounded-md bg-muted p-3 font-mono text-xs">
-{`pg_dump $DATABASE_URL > markay-hall-$(date +%F).sql
-psql $DATABASE_URL < markay-hall-2026-05-19.sql`}
+{`pg_dump $DATABASE_URL > market-junction-$(date +%F).sql
+psql $DATABASE_URL < market-junction-2026-05-19.sql`}
           </pre>
         </CardContent>
       </Card>

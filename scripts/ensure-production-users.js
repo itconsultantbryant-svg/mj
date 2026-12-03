@@ -11,19 +11,19 @@ const ACCOUNTS = {
   admin: {
     email: "admin@markayhall.com",
     password: "Admin@MarkayHall",
-    name: "Markay Hall Admin",
+    name: "Market Junction Admin",
   },
   seller: {
     email: "seller@markayhall.com",
     password: "Seller@2026",
-    name: "Markay Hall Seller",
-    shopName: "Markay Hall Official Store",
+    name: "Market Junction Seller",
+    shopName: "Market Junction Official Store",
     shopSlug: "markay-hall-official",
   },
   customer: {
     email: "customer@markayhall.com",
     password: "Customer@2026",
-    name: "Markay Hall Customer",
+    name: "Market Junction Customer",
   },
 };
 

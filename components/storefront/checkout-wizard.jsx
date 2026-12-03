@@ -200,7 +200,7 @@ export function CheckoutWizard() {
             </p>
             <p className="leading-relaxed text-muted-foreground">{mobileMoneyInfo.instructions}</p>
             <p className="text-xs text-muted-foreground">
-              After you pay, Markay Hall will confirm your order. You can track it anytime.
+              After you pay, Market Junction will confirm your order. You can track it anytime.
             </p>
           </CardContent>
         </Card>
@@ -606,7 +606,7 @@ export function CheckoutWizard() {
                       <span>
                         <span className="font-medium">{m.displayName}</span>
                         <span className="mt-0.5 block text-sm text-muted-foreground">
-                          {PAYMENT_DESC[m.id] || "Secure payment via Markay Hall."}
+                          {PAYMENT_DESC[m.id] || "Secure payment via Market Junction."}
                         </span>
                       </span>
                     </label>

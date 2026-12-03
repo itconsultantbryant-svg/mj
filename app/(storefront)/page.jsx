@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { parseStringArray } from "@/lib/json";
 import { catalogProductVisibilityWhere } from "@/lib/storefront-catalog";
 import { HomePageView } from "@/components/storefront/home-page-view";
-import { SITE_NAME } from "@/lib/brand";
+import { SITE_DESCRIPTION, CAMPAIGN_BANNERS } from "@/lib/brand";
 import { getActiveStoreAdvertisements } from "@/lib/store-ads";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   return {
     title: "Home",
-    description: "Discover products from trusted sellers on ShopLIB.",
+    description: SITE_DESCRIPTION,
   };
 }
 
@@ -86,10 +86,7 @@ export default async function HomePage() {
     }),
   ]);
 
-  const heroBanners = (banners.length
-    ? banners
-    : [{ id: "fallback", title: `Welcome to ${SITE_NAME}`, image: "/placeholder-banner.svg", link: "/products" }]
-  ).map((b) => ({
+  const heroBanners = (banners.length ? banners : CAMPAIGN_BANNERS).map((b) => ({
     id: b.id,
     title: b.title,
     image: b.image,

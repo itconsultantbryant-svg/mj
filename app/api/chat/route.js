@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { generateAssistantReply } from "@/lib/chat/assistant";
 import { resolveVisitor, VISITOR_COOKIE } from "@/lib/chat/visitor";
+import { containsSensitiveCredential, CREDENTIAL_SAFETY_MESSAGE } from "@/lib/chat/security";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,10 @@ export async function POST(request) {
     const parsed = postSchema.safeParse(body);
     if (!parsed.success) {
       return jsonError("Invalid message", parsed.error.flatten().fieldErrors, 422);
+    }
+
+    if (containsSensitiveCredential(parsed.data.message)) {
+      return jsonError(CREDENTIAL_SAFETY_MESSAGE, [], 422);
     }
 
     const headerKey = request.headers.get("x-visitor-key");

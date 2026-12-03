@@ -1,4 +1,4 @@
-import { BACKGROUND_BANNER_SRC } from "@/lib/brand";
+import { BACKGROUND_IMAGES } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,16 +15,20 @@ export function StorefrontHeroBackdrop({ children, className, contentClassName, 
   return (
     <section
       className={cn(
-        "relative overflow-hidden border-b border-white/10",
+        "relative overflow-hidden border-b border-primary/10",
         tall ? "min-h-[22rem] sm:min-h-[26rem]" : "min-h-[12rem] sm:min-h-[14rem]",
         className
       )}
     >
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={BACKGROUND_BANNER_SRC} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#002395]/75 via-[#001a6e]/70 to-[#000d3d]/82" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,191,0,0.22),transparent_55%)]" />
+        <img
+          src={BACKGROUND_IMAGES.sellerPackaging}
+          alt=""
+          className="h-full w-full object-cover object-right"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/95 to-primary/55" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(225,26,38,0.28),transparent_55%)]" />
       </div>
       <div
         className={cn(

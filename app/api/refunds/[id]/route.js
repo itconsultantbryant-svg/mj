@@ -3,6 +3,7 @@ import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { requireSessionRoles } from "@/lib/api-auth";
 import { refundPatchSchema } from "@/lib/validators/refund";
 import { notify } from "@/lib/notify";
+import { recordCompletedRefund } from "@/lib/finance";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,18 @@ export async function PATCH(request, context) {
         customer: { select: { id: true, name: true, email: true } },
       },
     });
+
+    if (updated.status === "completed") {
+      await prisma.$transaction((tx) =>
+        recordCompletedRefund(tx, {
+          refundId: updated.id,
+          orderId: updated.orderId,
+          code: updated.order?.code || updated.orderId,
+          amount: updated.amount,
+          method: updated.refundMethod,
+        })
+      );
+    }
 
     const statusChanged = status != null && status !== existing.status;
     if (statusChanged && updated.customer?.id) {

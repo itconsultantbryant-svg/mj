@@ -13,7 +13,7 @@ export default function AdminSeoSettingsPage() {
         group="seo"
         title="Search engine"
         fields={[
-          { key: "meta_title", label: "Default meta title", default: "Markay Hall — Multivendor marketplace" },
+          { key: "meta_title", label: "Default meta title", default: "Market Junction — Multivendor marketplace" },
           { key: "meta_description", label: "Default meta description", type: "textarea" },
           { key: "meta_keywords", label: "Keywords (comma separated)" },
           { key: "og_image", label: "Open Graph image URL", type: "url" },

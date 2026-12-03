@@ -7,6 +7,8 @@ import { dbContains } from "@/lib/db-contains";
 import { resolveMediaUrl } from "@/lib/upload-url";
 import { Store } from "lucide-react";
 import { SITE_NAME } from "@/lib/brand";
+import { StorefrontHeroBackdrop } from "@/components/storefront/storefront-hero-backdrop";
+import { StorefrontSearchBar } from "@/components/storefront/storefront-search-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -84,66 +86,83 @@ export default async function SearchPage({ searchParams }) {
   const rows = products.map((pr) => ({ ...pr, images: parseStringArray(pr.images) }));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-bold tracking-tight">Search</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {q ? `Results for “${q}” across ${SITE_NAME}` : "Use the search bar to find products and stores."}
-      </p>
-
-      {q && stores.length > 0 ? (
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold">Stores ({stores.length})</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {stores.map((store) => (
-              <Link
-                key={store.id}
-                href={`/shop/${store.shopSlug}`}
-                className="flex gap-4 rounded-xl border bg-card p-4 transition hover:border-primary/30 hover:shadow-md"
-              >
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                  {store.shopLogo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={resolveMediaUrl(store.shopLogo)} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <Store className="h-6 w-6 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold">{store.shopName}</p>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                    {store.shopDescription || store.businessCategory || "Verified seller on Markay Hall"}
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {[store.shopCity, store.shopCounty].filter(Boolean).join(" · ")} · {store._count.products}{" "}
-                    products
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {q && rows.length > 0 ? (
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold">Products ({rows.length})</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {rows.map((pr) => (
-              <ProductCard key={pr.id} product={pr} />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {q && stores.length === 0 && rows.length === 0 ? (
-        <p className="mt-10 rounded-lg border border-dashed p-10 text-center text-muted-foreground">
-          No products or stores found. Try a different keyword or{" "}
-          <Link href="/products" className="text-primary hover:underline">
-            browse all products
-          </Link>
-          .
+    <div>
+      <StorefrontHeroBackdrop>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Search</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          {q ? `Results for “${q}”` : "Search the marketplace"}
+        </h1>
+        <p className="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
+          Find products and stores from verified sellers across {SITE_NAME}.
         </p>
-      ) : null}
+        <div className="mt-6 max-w-xl">
+          <StorefrontSearchBar
+            placeholder="Search products and stores…"
+            className="[&_input]:border-white/25 [&_input]:bg-white/95 [&_input]:text-foreground"
+          />
+        </div>
+      </StorefrontHeroBackdrop>
+
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        {!q ? (
+          <p className="text-sm text-muted-foreground">Use the search bar above to find products and stores.</p>
+        ) : null}
+
+        {q && stores.length > 0 ? (
+          <section className="mt-2">
+            <h2 className="text-lg font-semibold">Stores ({stores.length})</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {stores.map((store) => (
+                <Link
+                  key={store.id}
+                  href={`/shop/${store.shopSlug}`}
+                  className="flex gap-4 rounded-xl border bg-card p-4 transition hover:border-primary/30 hover:shadow-md"
+                >
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                    {store.shopLogo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={resolveMediaUrl(store.shopLogo)} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <Store className="h-6 w-6 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold">{store.shopName}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {store.shopDescription || store.businessCategory || "Verified seller on Market Junction"}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {[store.shopCity, store.shopCounty].filter(Boolean).join(" · ")} · {store._count.products}{" "}
+                      products
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {q && rows.length > 0 ? (
+          <section className={stores.length > 0 ? "mt-10" : "mt-2"}>
+            <h2 className="text-lg font-semibold">Products ({rows.length})</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {rows.map((pr) => (
+                <ProductCard key={pr.id} product={pr} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {q && stores.length === 0 && rows.length === 0 ? (
+          <p className="mt-10 rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+            No products or stores found. Try a different keyword or{" "}
+            <Link href="/products" className="text-primary hover:underline">
+              browse all products
+            </Link>
+            .
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }

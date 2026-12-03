@@ -35,7 +35,7 @@ export default function DeliveryRegisterPage() {
         toast.error(json.error || "Registration failed");
         return;
       }
-      toast.success("Registration submitted for Markay Hall verification");
+      toast.success("Registration submitted for Market Junction verification");
       router.push("/delivery/login");
     } finally {
       setBusy(false);

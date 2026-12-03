@@ -55,7 +55,7 @@ export default async function SellerAnalyticsPage() {
     <div className="mx-auto max-w-4xl space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Sales analytics</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Last 30 days performance for your Markay Hall store.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Last 30 days performance for your Market Junction store.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

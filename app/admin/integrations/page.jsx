@@ -34,6 +34,36 @@ export default function AdminIntegrationsPage() {
       desc: "Order confirmations and password reset.",
       setup: "SMTP_HOST, SMTP_USER, SMTP_PASS",
     },
+    {
+      name: "Assistant AI",
+      key: "assistant",
+      desc: "Chat replies and voice transcription. Text, voice notes, and standard checkout still work without it.",
+      setup: "OPENAI_API_KEY, OPENAI_MODEL, OPENAI_TRANSCRIPTION_MODEL",
+    },
+    {
+      name: "Visual similarity",
+      key: "imageSearch",
+      desc: "True image-to-image ranking. Without it, photo search honestly uses instructions and catalog data.",
+      setup: "IMAGE_SEARCH_MODEL_ENDPOINT",
+    },
+    {
+      name: "Exchange rate feed",
+      key: "exchangeRate",
+      desc: "Daily USD/LRD rate with stale fallback and admin override.",
+      setup: "EXCHANGE_RATE_API_URL or admin manual override",
+    },
+    {
+      name: "Stripe cards",
+      key: "stripe",
+      desc: "Provider-owned card payment in chat and standard checkout.",
+      setup: "STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLIC_KEY",
+    },
+    {
+      name: "PayPal",
+      key: "paypal",
+      desc: "Provider-owned PayPal checkout approval link.",
+      setup: "PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET",
+    },
   ];
 
   return (
@@ -41,7 +71,7 @@ export default function AdminIntegrationsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Integrations</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Recommended stack for Markay Hall: Twilio + Web Push + Flutterwave (optional).
+          Recommended stack for Market Junction: Twilio + Web Push + Flutterwave (optional).
         </p>
       </div>
 

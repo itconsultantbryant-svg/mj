@@ -61,7 +61,7 @@ export async function PATCH(request, { params }) {
       data: {
         sellerId: seller.id,
         title: "Store approved",
-        message: "Your Markay Hall store is now active. You can list products and receive orders.",
+        message: "Your Market Junction store is now active. You can list products and receive orders.",
         type: "success",
         link: "/seller/dashboard",
       },

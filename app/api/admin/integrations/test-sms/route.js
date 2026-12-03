@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { requireSessionRoles } from "@/lib/api-auth";
+import { SITE_NAME } from "@/lib/brand";
 import { sendSms, isSmsConfigured } from "@/lib/sms";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function POST(request) {
 
   const body =
     parsed.data.message ||
-    `${process.env.NEXT_PUBLIC_APP_NAME || "Markay Hall"}: Test SMS — your notification integration is working.`;
+    `${SITE_NAME}: Test SMS — your notification integration is working.`;
 
   const result = await sendSms({ to: parsed.data.phone, body });
 

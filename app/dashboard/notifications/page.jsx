@@ -23,7 +23,7 @@ export default async function CustomerNotificationsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
-        <p className="text-sm text-muted-foreground">Updates from {`Markay Hall`} and your orders.</p>
+        <p className="text-sm text-muted-foreground">Updates from {`Market Junction`} and your orders.</p>
       </div>
 
       {notifications.length === 0 ? (

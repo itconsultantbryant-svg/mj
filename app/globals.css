@@ -5,27 +5,27 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 221 45% 12%;
+    --foreground: 220 68% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 221 45% 12%;
+    --card-foreground: 220 68% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 221 45% 12%;
-    /* Markay Hall royal blue */
-    --primary: 221 100% 29%;
+    --popover-foreground: 220 68% 14%;
+    /* Market Junction navy */
+    --primary: 220 100% 19%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 221 25% 96%;
-    --secondary-foreground: 221 45% 12%;
-    --muted: 221 18% 96%;
-    --muted-foreground: 221 12% 42%;
-    /* Markay Hall gold accent */
-    --accent: 45 100% 50%;
-    --accent-foreground: 221 45% 12%;
-    --destructive: 0 84% 60%;
+    --secondary: 216 100% 96%;
+    --secondary-foreground: 220 68% 14%;
+    --muted: 216 40% 96%;
+    --muted-foreground: 218 20% 37%;
+    /* Market Junction signal red */
+    --accent: 356 80% 49%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 356 80% 49%;
     --destructive-foreground: 0 0% 98%;
-    --border: 221 18% 90%;
-    --input: 221 18% 90%;
-    --ring: 221 100% 29%;
-    --radius: 0.5rem;
+    --border: 216 30% 89%;
+    --input: 216 30% 89%;
+    --ring: 220 100% 19%;
+    --radius: 0.75rem;
   }
 
   .dark {
@@ -35,19 +35,19 @@
     --card-foreground: 0 0% 98%;
     --popover: 221 30% 9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 221 85% 55%;
-    --primary-foreground: 221 45% 8%;
-    --secondary: 221 25% 16%;
+    --primary: 216 90% 62%;
+    --primary-foreground: 220 68% 10%;
+    --secondary: 220 30% 16%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 221 20% 16%;
-    --muted-foreground: 221 12% 65%;
-    --accent: 45 95% 52%;
-    --accent-foreground: 221 45% 8%;
-    --destructive: 0 62% 45%;
+    --muted: 220 24% 16%;
+    --muted-foreground: 216 16% 68%;
+    --accent: 356 82% 58%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 356 70% 48%;
     --destructive-foreground: 0 0% 98%;
-    --border: 221 20% 18%;
-    --input: 221 20% 18%;
-    --ring: 45 95% 52%;
+    --border: 220 22% 20%;
+    --input: 220 22% 20%;
+    --ring: 356 82% 58%;
   }
 
   * {
@@ -60,6 +60,11 @@
 
   html {
     scroll-behavior: smooth;
+  }
+
+  ::selection {
+    background-color: hsl(var(--accent) / 0.2);
+    color: hsl(var(--foreground));
   }
 }
 

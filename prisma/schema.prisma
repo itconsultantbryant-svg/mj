@@ -1,7 +1,8 @@
-// ShopLIB — Prisma schema (SQLite dev; use PostgreSQL in production by changing provider)
+// Market Junction — Prisma schema (Neon PostgreSQL)
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -326,6 +327,7 @@ model Order {
   statusHistory         OrderStatusHistory[]
   deliveryAssignments   DeliveryAssignment[]
   refunds               Refund[]
+  financialRecords      FinancialRecord[]
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
 }
@@ -425,7 +427,7 @@ model PickupPoint {
   createdAt DateTime @default(now())
 }
 
-// ─── DELIVERY (Markay Hall logistics) ────────────────────────
+// ─── DELIVERY (Market Junction logistics) ────────────────────────
 
 model DeliveryCompany {
   id                 String               @id @default(cuid())
@@ -539,6 +541,27 @@ model Transaction {
   reference   String?
   meta        String?
   createdAt   DateTime @default(now())
+}
+
+/// Double-entry style ledger used for invoices, receipts, refunds, and
+/// delivery-fee-on-arrival reconciliation. Amounts are integer minor units.
+model FinancialRecord {
+  id          String   @id @default(cuid())
+  orderId     String?
+  order       Order?   @relation(fields: [orderId], references: [id])
+  type        String
+  currency    String   @default("USD")
+  amountCents Int
+  status      String   @default("recorded")
+  reference   String?
+  provider    String?
+  note        String?
+  metadata    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orderId, type])
+  @@index([type, status])
 }
 
 model WalletTransaction {
@@ -917,4 +940,49 @@ model ChatMessage {
   createdAt DateTime    @default(now())
 
   @@index([sessionId, createdAt])
+}
+
+model ChatCheckoutIntent {
+  id            String   @id
+  visitorKey    String
+  customerId    String?
+  quotePayload  String
+  status        String   @default("pending")
+  orderId       String?
+  orderCode     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  expiresAt     DateTime
+
+  @@index([visitorKey, createdAt])
+}
+
+model ExchangeRate {
+  id            String   @id @default(cuid())
+  baseCurrency  String   @default("USD")
+  quoteCurrency String   @default("LRD")
+  rate          Float
+  source        String
+  note          String?
+  isOverride    Boolean  @default(false)
+  effectiveDate String
+  fetchedAt     DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([baseCurrency, quoteCurrency, effectiveDate])
+  @@index([quoteCurrency, fetchedAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String?
+  action     String
+  target     String
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
 }

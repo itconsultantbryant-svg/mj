@@ -59,7 +59,7 @@ export async function GET() {
       }
     }
 
-    const filename = `markay-hall-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const filename = `market-junction-backup-${new Date().toISOString().slice(0, 10)}.json`;
     return new Response(JSON.stringify({ exportedAt: new Date().toISOString(), data }, null, 2), {
       status: 200,
       headers: {

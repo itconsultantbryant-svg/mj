@@ -30,7 +30,7 @@ export default async function AdminCategoriesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Categories</h1>
-          <p className="text-sm text-muted-foreground">Organize catalog hierarchy for ShopLIB.</p>
+          <p className="text-sm text-muted-foreground">Organize catalog hierarchy for Market Junction.</p>
         </div>
         <Button asChild>
           <Link href="/admin/categories/new">Add category</Link>

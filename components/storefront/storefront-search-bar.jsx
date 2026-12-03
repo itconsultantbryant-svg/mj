@@ -86,6 +86,8 @@ export function StorefrontSearchBar({ className, inputClassName, placeholder = "
           }}
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
+          role="combobox"
+          aria-autocomplete="list"
           aria-expanded={showPanel}
           aria-controls={listId}
           className={cn(
@@ -108,6 +110,7 @@ export function StorefrontSearchBar({ className, inputClassName, placeholder = "
       {showPanel ? (
         <div
           id={listId}
+          role="listbox"
           className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-[min(70vh,420px)] overflow-y-auto rounded-xl border bg-popover p-2 shadow-xl"
         >
           {!loading && !hasResults ? (

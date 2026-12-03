@@ -60,7 +60,7 @@ export async function POST(request) {
     return jsonSuccess(
       {
         ...seller,
-        message: "Registration received. Markay Hall will verify your store before activation.",
+        message: "Registration received. Market Junction will verify your store before activation.",
       },
       {},
       201,

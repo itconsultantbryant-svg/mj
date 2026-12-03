@@ -4,6 +4,7 @@ import { StorefrontHeader } from "@/components/storefront/storefront-header";
 import { StorefrontFooter } from "@/components/storefront/storefront-footer";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import { CartRemoteSync } from "@/components/storefront/cart-remote-sync";
+import { LocationBar } from "@/components/storefront/location-bar";
 import { CompareBar } from "@/components/storefront/compare-bar";
 import { ShopAssistant } from "@/components/chat/shop-assistant";
 import { InteractionTracker } from "@/components/chat/interaction-tracker";
@@ -13,18 +14,16 @@ export const metadata = createSectionMetadata("Shop", `Browse products and store
 export default function StorefrontLayout({ children }) {
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+      >
+        Skip to content
+      </a>
       <CartRemoteSync />
-      <div className="border-b border-brand-gold/30 bg-primary py-2 text-center text-xs font-medium text-primary-foreground sm:text-sm">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-1 px-4 sm:flex-row sm:gap-6 sm:px-6 lg:px-8">
-          <span>{SITE_NAME} — multivendor marketplace</span>
-          <span className="hidden text-primary-foreground/70 sm:inline" aria-hidden>
-            ·
-          </span>
-          <span className="text-accent">Free delivery on orders over $50</span>
-        </div>
-      </div>
+      <LocationBar />
       <StorefrontHeader />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1">{children}</main>
       <StorefrontFooter />
       <CartDrawer />
       <CompareBar />

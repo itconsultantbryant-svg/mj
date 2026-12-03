@@ -1,5 +1,5 @@
 /**
- * One-command setup for Markay Hall notifications (Twilio SMS + Web Push).
+ * One-command setup for Market Junction notifications (Twilio SMS + Web Push).
  * Run: npm run setup:integrations
  */
 const fs = require("fs");

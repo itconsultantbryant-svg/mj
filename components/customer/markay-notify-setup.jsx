@@ -30,7 +30,7 @@ export async function MarkayNotifySetup() {
       <CardContent className="space-y-4 text-sm">
         {isSmsConfigured() ? (
           <p className="text-muted-foreground">
-            Markay Hall sends SMS updates via Twilio when your phone is on file.
+            Market Junction sends SMS updates via Twilio when your phone is on file.
           </p>
         ) : (
           <p className="text-muted-foreground">SMS alerts activate when the store configures Twilio.</p>

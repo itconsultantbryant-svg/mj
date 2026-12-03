@@ -43,7 +43,7 @@ export function SellerRegisterForm() {
         setSaving(false);
         return;
       }
-      toast.success("Registration submitted — Markay Hall will verify your store");
+      toast.success("Registration submitted — Market Junction will verify your store");
       router.push("/seller/login?pending=1");
     } catch {
       toast.error("Network error");

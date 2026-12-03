@@ -218,7 +218,7 @@ export function ProductPurchaseBlock({
           {comparePrice && comparePrice > price ? (
             <>
               <span className="text-lg text-muted-foreground line-through">${comparePrice.toFixed(2)}</span>
-              <span className="rounded-full bg-[#FFBF00]/25 px-3 py-1 text-xs font-bold text-[#002395]">
+              <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
                 Save ${(comparePrice - price).toFixed(2)}
               </span>
             </>
@@ -330,7 +330,7 @@ export function ProductPurchaseBlock({
               disabled={outOfStock}
               type="button"
               onClick={addToCart}
-              className="min-h-12 flex-1 bg-[#FFBF00] font-semibold text-[#002395] shadow-md hover:bg-[#FFBF00]/90 sm:flex-none sm:px-8"
+              className="min-h-12 flex-1 bg-accent font-semibold text-accent-foreground shadow-md hover:bg-[#E11A26]/90 sm:flex-none sm:px-8"
             >
               Add to cart · ${price.toFixed(2)}
             </Button>

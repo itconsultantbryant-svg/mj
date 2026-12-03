@@ -13,12 +13,12 @@ export default function AdminGeneralSettingsPage() {
         group="general"
         title="Site"
         fields={[
-          { key: "site_name", label: "Site name", default: "Markay Hall" },
+          { key: "site_name", label: "Site name", default: "Market Junction" },
           { key: "site_tagline", label: "Tagline" },
           { key: "site_email", label: "Contact email", type: "email" },
           { key: "site_phone", label: "Contact phone" },
           { key: "site_address", label: "Business address", type: "textarea" },
-          { key: "site_logo", label: "Logo URL", type: "url", default: "/markay_hall.jpeg" },
+          { key: "site_logo", label: "Logo URL", type: "url", default: "/brand/market-junction-logo.png" },
         ]}
       />
     </div>

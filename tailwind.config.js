@@ -46,8 +46,9 @@ module.exports = {
           foreground: "hsl(var(--card-foreground))",
         },
         brand: {
-          blue: "#002395",
-          gold: "#FFBF00",
+          navy: "#002161",
+          red: "#E11A26",
+          blue: "#002161",
         },
       },
       borderRadius: {

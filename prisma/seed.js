@@ -6,9 +6,9 @@ const prisma = new PrismaClient();
 const PASSWORD_DEMO = "111111";
 
 const PRODUCTION_ACCOUNTS = {
-  admin: { email: "admin@markayhall.com", password: "Admin@MarkayHall", name: "Markay Hall Admin" },
-  seller: { email: "seller@markayhall.com", password: "Seller@2026", name: "Markay Hall Seller" },
-  customer: { email: "customer@markayhall.com", password: "Customer@2026", name: "Markay Hall Customer" },
+  admin: { email: "admin@markayhall.com", password: "Admin@MarkayHall", name: "Market Junction Admin" },
+  seller: { email: "seller@markayhall.com", password: "Seller@2026", name: "Market Junction Seller" },
+  customer: { email: "customer@markayhall.com", password: "Customer@2026", name: "Market Junction Customer" },
 };
 
 // ─── Unsplash image URLs (royalty-free, direct hotlink) ──────
@@ -66,9 +66,9 @@ const IMG = {
   shopBanner4: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=80",
 
   // Hero / promo banners
-  heroBanner1: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1200&q=80",
-  heroBanner2: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1200&q=80",
-  heroBanner3: "https://images.unsplash.com/photo-1472851294608-062f824d29cc?w=1200&q=80",
+  heroBanner1: "/banners/market-junction-hero-1.webp",
+  heroBanner2: "/banners/market-junction-hero-2.webp",
+  heroBanner3: "/banners/market-junction-hero-3.webp",
 };
 
 async function upsertByEmail(model, email, data) {
@@ -112,8 +112,14 @@ async function main() {
 
   await prisma.setting.upsert({
     where: { key: "site_name" },
-    update: { value: "Markay Hall" },
-    create: { key: "site_name", value: "Markay Hall", group: "general" },
+    update: { value: "Market Junction" },
+    create: { key: "site_name", value: "Market Junction", group: "general" },
+  });
+
+  await prisma.setting.upsert({
+    where: { key: "site_logo" },
+    update: { value: "/brand/market-junction-logo.png" },
+    create: { key: "site_logo", value: "/brand/market-junction-logo.png", group: "general" },
   });
 
   const paymentMethods = [
@@ -137,11 +143,30 @@ async function main() {
     }
   }
 
+  // ─── Currencies ───────────────────────────────────────────────
+  const currencies = [
+    { code: "USD", name: "US Dollar", symbol: "$", exchangeRate: 1, isDefault: true },
+    { code: "LRD", name: "Liberian Dollar", symbol: "L$", exchangeRate: 163.7, isDefault: false },
+  ];
+  for (const currency of currencies) {
+    await prisma.currency.upsert({
+      where: { code: currency.code },
+      update: {
+        name: currency.name,
+        symbol: currency.symbol,
+        exchangeRate: currency.exchangeRate,
+        isDefault: currency.isDefault,
+        isActive: true,
+      },
+      create: { ...currency, isActive: true },
+    });
+  }
+
   // ─── Pickup locations ─────────────────────────────────────────
   const pickupPoints = [
     {
       id: "seed-pickup-main",
-      name: "Markay Hall Main Store",
+      name: "Market Junction Main Store",
       address: "123 Commerce Street",
       city: "Monrovia",
       country: "Liberia",
@@ -216,7 +241,7 @@ async function main() {
 
   // ─── Brands ───────────────────────────────────────────────────
   const brands = [
-    { slug: "markay", name: "Markay" },
+    { slug: "markay", name: "MJ Select" },
     { slug: "acme", name: "Acme" },
     { slug: "urban-style", name: "Urban Style" },
     { slug: "techhive", name: "TechHive" },
@@ -237,7 +262,7 @@ async function main() {
       name: PRODUCTION_ACCOUNTS.seller.name,
       password: sellerPrimaryPassword,
       phone: "+2317702000001",
-      shopName: "Markay Hall Official Store",
+      shopName: "Market Junction Official Store",
       shopSlug: "markay-hall-official",
       shopDescription: "Quality everyday goods from a trusted seller.",
       shopCity: "Monrovia",
@@ -702,7 +727,7 @@ async function main() {
   const notifications = [
     {
       customerEmail: PRODUCTION_ACCOUNTS.customer.email,
-      title: "Welcome to Markay Hall",
+      title: "Welcome to Market Junction",
       message: "Your account is ready. Start shopping from trusted sellers.",
       type: "info",
       link: "/products",
@@ -783,7 +808,7 @@ async function main() {
   await prisma.banner.createMany({
     data: [
       {
-        title: "Markay Hall Spring Sale",
+        title: "Find your next favorite",
         image: IMG.heroBanner1,
         link: "/products",
         position: "homepage",
@@ -791,17 +816,17 @@ async function main() {
         isActive: true,
       },
       {
-        title: "Shop Top Sellers",
+        title: "Buy and sell across Liberia",
         image: IMG.heroBanner2,
-        link: "/products?sort=sold",
+        link: "/stores",
         position: "homepage",
         sortOrder: 1,
         isActive: true,
       },
       {
-        title: "Free pickup in Monrovia",
+        title: "Open your online shop",
         image: IMG.heroBanner3,
-        link: "/checkout",
+        link: "/seller/register",
         position: "homepage",
         sortOrder: 2,
         isActive: true,

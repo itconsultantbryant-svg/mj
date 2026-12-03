@@ -35,3 +35,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.env*
+
+# local database / private uploads
+/prisma/*.db
+/prisma/*.db-journal
+/public/uploads/chat/

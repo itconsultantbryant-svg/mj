@@ -38,7 +38,7 @@ function SellerLoginFormInner() {
         <CardContent className="pt-6">
           {pending === "1" ? (
             <p className="mb-4 rounded-lg bg-accent/25 px-3 py-2 text-sm">
-              Registration received. Sign in once Markay Hall approves your store.
+              Registration received. Sign in once Market Junction approves your store.
             </p>
           ) : null}
           <form className="space-y-4" onSubmit={onSubmit}>
@@ -48,7 +48,7 @@ function SellerLoginFormInner() {
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="seller@markayhall.com"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required

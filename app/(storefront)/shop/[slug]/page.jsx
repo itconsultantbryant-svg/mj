@@ -25,7 +25,7 @@ export async function generateMetadata({ params }) {
   if (!seller) return { title: "Shop not found" };
   const name = seller.shopName || seller.name;
   return {
-    title: `${name} · ${SITE_NAME}`,
+    title: name,
     description: seller.shopDescription || `Shop ${name} on ${SITE_NAME}`,
   };
 }

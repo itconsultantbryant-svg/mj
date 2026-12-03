@@ -13,6 +13,7 @@ import { initiateMobileMoneyPayment, isMobileMoneyMethod } from "@/lib/mobile-mo
 import { VISITOR_COOKIE } from "@/lib/chat/visitor";
 import { recordPurchaseFromOrder, getOrderItemsForTracking } from "@/lib/chat/purchase";
 import { generateDeliveryOtp } from "@/lib/marketplace-statuses";
+import { recordOrderFinancials } from "@/lib/finance";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export async function POST(request) {
       pickupPointId,
       deliveryCompanyId,
       deliverySpeed,
+      deliveryFeeOnArrival,
     } = parsed.data;
     const isPickup = deliveryType === "pickup";
 
@@ -186,7 +188,9 @@ export async function POST(request) {
 
         let deliveryFee = 0;
         let resolvedDeliveryCompanyId = null;
-        if (!isPickup && deliveryCompanyId) {
+        // Fee-on-arrival is never prepaid. Even if a provider is supplied, its
+        // fee is recorded for later reconciliation rather than charged now.
+        if (!isPickup && !deliveryFeeOnArrival && deliveryCompanyId) {
           const company = await tx.deliveryCompany.findFirst({
             where: { id: deliveryCompanyId, isActive: true, verificationStatus: "approved" },
           });
@@ -196,7 +200,8 @@ export async function POST(request) {
             deliverySpeed === "express" ? company.expressFee : company.standardFee;
         }
 
-        const baseShipping = isPickup ? 0 : merchandise >= 50 ? 0 : 5.99;
+        const baseShipping =
+          isPickup || deliveryFeeOnArrival ? 0 : merchandise >= 50 ? 0 : 5.99;
         const shippingCost = isPickup ? 0 : baseShipping + deliveryFee;
         const tax = 0;
         const total = Math.max(0, merchandise - discount + shippingCost + tax);
@@ -245,6 +250,15 @@ export async function POST(request) {
             comment: isPickup ? "Pickup order placed" : "Order placed",
             createdBy: customerId || "guest",
           },
+        });
+
+        await recordOrderFinancials(tx, {
+          orderId: order.id,
+          code: order.code,
+          total: order.total,
+          paymentMethod,
+          deliveryFeeOnArrival: Boolean(deliveryFeeOnArrival),
+          deliveryFeeEstimate: deliveryFeeOnArrival ? 5.99 : null,
         });
 
         for (const line of orderLines) {

@@ -18,7 +18,7 @@ export default async function AdminDeliveryCompaniesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Delivery companies</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Verify logistics partners for Markay Hall checkout.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Verify logistics partners for Market Junction checkout.</p>
       </div>
       <div className="rounded-md border bg-card">
         <Table>

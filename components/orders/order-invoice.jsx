@@ -20,7 +20,7 @@ export function OrderInvoice({ order, currency = "$" }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={LOGO_SRC} alt={SITE_NAME} className="h-12 w-auto object-contain" />
           <div>
-            <p className="text-lg font-bold text-[#002395]">{SITE_NAME}</p>
+            <p className="text-lg font-bold text-[#002161]">{SITE_NAME}</p>
             <p className="text-xs text-slate-500">Invoice / Receipt</p>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { getStripe } from "@/lib/stripe";
+import { recordSettledPayment } from "@/lib/finance";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,14 @@ export async function POST(request) {
         }
         const order = await prisma.order.findUnique({
           where: { id: orderId },
-          select: { id: true, paymentStatus: true, orderStatus: true },
+          select: {
+            id: true,
+            code: true,
+            total: true,
+            paymentMethod: true,
+            paymentStatus: true,
+            orderStatus: true,
+          },
         });
         if (!order) {
           console.warn("[stripe-webhook] order not found", orderId);
@@ -59,6 +67,13 @@ export async function POST(request) {
               createdBy: "stripe-webhook",
             },
           });
+          await recordSettledPayment(tx, {
+            orderId,
+            code: order.code,
+            total: order.total,
+            paymentMethod: order.paymentMethod,
+            reference: pi.id,
+          });
         });
         break;
       }
@@ -68,7 +83,14 @@ export async function POST(request) {
         if (!orderId) break;
         const order = await prisma.order.findUnique({
           where: { id: orderId },
-          select: { id: true, paymentStatus: true, orderStatus: true },
+          select: {
+            id: true,
+            code: true,
+            total: true,
+            paymentMethod: true,
+            paymentStatus: true,
+            orderStatus: true,
+          },
         });
         if (!order) break;
         if (order.paymentStatus === "paid" || order.paymentStatus === "refunded") {
@@ -90,6 +112,10 @@ export async function POST(request) {
               comment: `Stripe: payment failed — ${reason}`,
               createdBy: "stripe-webhook",
             },
+          });
+          await tx.financialRecord.updateMany({
+            where: { orderId, type: "receivable", status: "pending" },
+            data: { status: "failed", note: `Provider declined payment: ${reason}` },
           });
         });
         break;

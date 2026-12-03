@@ -17,7 +17,7 @@ export default function AdminEmailSettingsPage() {
           { key: "smtp_host", label: "SMTP host" },
           { key: "smtp_port", label: "SMTP port", type: "number", default: "587" },
           { key: "smtp_user", label: "SMTP user" },
-          { key: "smtp_from", label: "From address", default: "Markay Hall <noreply@localhost>" },
+          { key: "smtp_from", label: "From address", default: "Market Junction <noreply@localhost>" },
         ]}
       />
     </div>

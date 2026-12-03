@@ -4,9 +4,23 @@ import { LOGO_SRC, SITE_NAME } from "@/lib/brand";
 
 const heightClass = {
   sm: "h-8 max-h-8",
-  md: "h-10 max-h-10 sm:h-11",
-  lg: "h-14 max-h-14",
-  xl: "h-[4.5rem] max-h-[4.5rem]",
+  md: "h-9 max-h-9 sm:h-11",
+  lg: "h-12 max-h-12",
+  xl: "h-16 max-h-16",
+};
+
+const wordmarkClass = {
+  sm: "text-sm",
+  md: "text-sm sm:text-lg",
+  lg: "text-xl",
+  xl: "text-2xl sm:text-3xl",
+};
+
+const submarkClass = {
+  sm: "text-[0.5rem]",
+  md: "text-[0.55rem]",
+  lg: "text-[0.6rem]",
+  xl: "text-[0.65rem]",
 };
 
 /**
@@ -17,6 +31,8 @@ const heightClass = {
  *   imageClassName?: string;
  *   priority?: boolean;
  *   variant?: "default" | "splash";
+ *   wordmark?: boolean;
+ *   tone?: "default" | "light";
  * }} props
  */
 export function BrandLogo({
@@ -26,30 +42,64 @@ export function BrandLogo({
   imageClassName,
   priority,
   variant = "default",
+  wordmark = true,
+  tone = "default",
 }) {
-  const img = (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={LOGO_SRC}
-      alt={SITE_NAME}
-      className={cn(
-        "w-auto object-contain bg-transparent",
-        heightClass[size],
-        variant === "splash" ? "drop-shadow-md" : "",
-        imageClassName
-      )}
-      style={{ background: "transparent" }}
-      fetchPriority={priority ? "high" : undefined}
-    />
+  const content = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={LOGO_SRC}
+        alt={SITE_NAME}
+        className={cn(
+          "w-auto shrink-0 object-contain bg-transparent",
+          heightClass[size],
+          variant === "splash" ? "drop-shadow-sm" : "",
+          imageClassName
+        )}
+        style={{ background: "transparent" }}
+        fetchPriority={priority ? "high" : undefined}
+      />
+      {wordmark ? (
+        <span className="flex min-w-0 flex-col justify-center">
+          <span
+            className={cn(
+              "font-extrabold leading-none tracking-[-0.03em]",
+              wordmarkClass[size],
+              tone === "light" ? "text-white" : "text-primary"
+            )}
+          >
+            {SITE_NAME}
+          </span>
+          <span
+            className={cn(
+              "mt-1 font-semibold uppercase leading-none tracking-[0.3em]",
+              submarkClass[size],
+              tone === "light" ? "text-white/65" : "text-accent"
+            )}
+          >
+            Liberia
+          </span>
+        </span>
+      ) : null}
+    </>
   );
 
   if (href == null) {
-    return <span className={cn("inline-flex items-center bg-transparent", className)}>{img}</span>;
+    return (
+      <span className={cn("inline-flex items-center gap-2.5 bg-transparent", className)}>
+        {content}
+      </span>
+    );
   }
 
   return (
-    <Link href={href} className={cn("inline-flex shrink-0 items-center bg-transparent", className)}>
-      {img}
+    <Link
+      href={href}
+      className={cn("inline-flex shrink-0 items-center gap-2.5 bg-transparent", className)}
+      aria-label={`${SITE_NAME} home`}
+    >
+      {content}
     </Link>
   );
 }

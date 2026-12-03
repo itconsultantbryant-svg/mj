@@ -1,138 +1,183 @@
-# Deployment: Render (backend) + Vercel (frontend)
+# Deployment: Neon + Vercel
 
-Markay Hall is a **monolithic Next.js 14** app. Production is split as follows:
+Market Junction is a **Next.js 14 monolith**. The frontend, API routes, and NextAuth run on **Vercel**; the database is **Neon PostgreSQL**.
 
 | Layer | Platform | Role |
 |-------|----------|------|
-| **Frontend** | [Vercel](https://vercel.com) | Public URL, SSR pages, middleware, NextAuth UI |
-| **Backend API + DB** | [Render](https://render.com) | PostgreSQL, API routes, file uploads, webhooks, cron targets |
+| Frontend + API | [Vercel](https://vercel.com) | Storefront, admin, seller/customer portals, `/api/*`, NextAuth |
+| Database | [Neon](https://neon.tech) | PostgreSQL with pooled runtime connections and direct migrations |
 
-Vercel proxies `/api/*` and `/uploads/*` to Render so the browser stays on one origin (cookies and auth work).
+The current production project is:
+
+| Resource | Value |
+|----------|-------|
+| Neon project | `market-junction` (`round-band-02800049`) |
+| Neon region | `aws-us-east-1` |
+| Vercel project | Create/link with `vercel link` (see below) |
 
 ---
 
 ## Prerequisites
 
-- GitHub repo connected to both Render and Vercel
-- Node.js 20 locally for one-time seed (optional)
+- Node.js 20+
+- Neon CLI authenticated: `neon auth`
+- Vercel CLI authenticated: `vercel login`
+- GitHub repository connected to Vercel for automatic deploys
 
 ---
 
-## Step 1 — Deploy backend on Render
+## Step 1 — Neon database
 
-### Option A: Blueprint (recommended)
+### Create or select a project
 
-1. In Render: **New → Blueprint** → connect this repo.
-2. Render reads [`render.yaml`](./render.yaml) and creates:
-   - `markay-hall-db` — PostgreSQL
-   - `markay-hall-api` — Next.js web service
-   - Two cron jobs (cart abandonment, analytics email)
-3. After the first deploy, open **markay-hall-api → Environment** and set:
+```bash
+neon projects list
+neon projects create \
+  --name market-junction \
+  --region-id aws-us-east-1 \
+  --database neondb \
+  --org-id <your-org-id>
+```
 
-   | Variable | Value |
-   |----------|--------|
-   | `NEXTAUTH_URL` | `https://YOUR-VERCEL-URL.vercel.app` (update after Step 2) |
-   | `NEXT_PUBLIC_APP_URL` | Same as `NEXTAUTH_URL` |
-   | SMTP, Stripe, Twilio, Flutterwave, VAPID keys | As needed |
+The app is already linked to project `market-junction` during setup. To inspect it:
 
-4. On **each cron service**, set `MARKAY_API_URL` to your Render API URL, e.g. `https://markay-hall-api.onrender.com` (no trailing slash).
+```bash
+neon projects get round-band-02800049
+neon branches list --project-id round-band-02800049
+```
 
-5. **Seed the database** (once): Render shell on `markay-hall-api`:
+### Get connection strings
 
-   ```bash
-   npm run db:seed
-   # Or update only production login accounts:
-   npm run users:production
-   ```
+```bash
+# Runtime URL (pooled, for Vercel)
+neon connection-string --project-id round-band-02800049 --pooled --prisma
 
-6. Ensure **NEXTAUTH_SECRET** / **AUTH_SECRET** are identical on Vercel and Render, and **NEXTAUTH_URL** matches your Vercel domain exactly.
+# Migration URL (direct, for prisma db push / migrate)
+neon connection-string --project-id round-band-02800049 --prisma
+```
 
-7. **Bootstrap production logins** (once after deploy):
+Set both locally and on Vercel:
 
-   ```bash
-   curl "https://YOUR-VERCEL-URL/api/system/bootstrap-users?secret=YOUR_CRON_SECRET"
-   ```
+| Variable | Use |
+|----------|-----|
+| `DATABASE_URL` | Pooled Neon URL, includes `pgbouncer=true` |
+| `DIRECT_URL` | Direct Neon URL, used by Prisma migrations |
 
-   Or on Render shell: `npm run users:production`
+### Push schema and seed
 
-### Option B: Manual web service
+```bash
+npx prisma generate
+npx prisma db push
+npm run db:seed
+npm run brand:apply
+```
 
-1. **New → PostgreSQL** → note the **Internal** and **External** connection strings.
-2. **New → Web Service** → connect repo:
-   - **Build:** `npm run build:render`
-   - **Start:** `npm run start`
-   - **Health check:** `/api/config/public`
-3. Add env var `DATABASE_URL` from the Postgres instance.
-4. Add a **persistent disk** mounted at `/opt/render/project/src/public/uploads` (1 GB) for image uploads.
+`npm run brand:apply` updates site branding and the three homepage banners without deleting catalog data.
 
----
+### Verify Neon
 
-## Step 2 — Deploy frontend on Vercel
-
-1. [vercel.com/new](https://vercel.com/new) → import the same repo.
-2. Framework preset: **Next.js** (uses [`vercel.json`](./vercel.json)).
-3. Set **Environment variables** (Production):
-
-   | Variable | Value |
-   |----------|--------|
-   | `DATABASE_URL` | Render Postgres **External** URL (Vercel needs external, not internal) |
-   | `NEXTAUTH_SECRET` | Same value as on Render |
-   | `NEXTAUTH_URL` | `https://your-app.vercel.app` |
-   | `NEXT_PUBLIC_APP_URL` | Same as `NEXTAUTH_URL` |
-   | `RENDER_BACKEND_URL` | `https://markay-hall-api.onrender.com` (**required** for uploads) |
-   | `NEXT_PUBLIC_UPLOAD_BASE_URL` | Same as `RENDER_BACKEND_URL` (optional; improves image URLs in emails) |
-   | `CRON_SECRET` | Same as on Render (also signs upload tokens) |
-   | Payment / SMS / SMTP / VAPID vars | Mirror Render |
-
-4. Deploy.
-
-5. **Enable auto-deploy from GitHub** (required for pushes to update the live site):
-   - Vercel → your project → **Settings → Git**
-   - Connect **`prinstinegroupofcompanies/e_commerce_app`** on branch **`main`**
-   - If the project was created via CLI without Git, use **Connect Git Repository** or re-import the repo
-   - After connecting, open **Deployments → Redeploy** on the latest commit
-
-   **Alternative (CI):** add GitHub Actions secrets (repo → Settings → Secrets → Actions):
-   - `VERCEL_TOKEN` — [vercel.com/account/tokens](https://vercel.com/account/tokens)
-   - `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` — from `.vercel/project.json` after `npx vercel link`, or Vercel project Settings → General
-
-   The workflow [`.github/workflows/vercel-production.yml`](./.github/workflows/vercel-production.yml) deploys on every push to `main` when those secrets are set.
-
-6. Go back to Render **markay-hall-api** and update `NEXTAUTH_URL` + `NEXT_PUBLIC_APP_URL` to your final Vercel URL (or custom domain).
+```bash
+neon psql --project-id round-band-02800049 -c 'select count(*) from "Product";'
+```
 
 ---
 
-## Step 3 — Custom domain (optional)
+## Step 2 — Vercel project
 
-1. **Vercel:** add your domain → set `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` to that URL.
-2. **Render:** update the same two vars on `markay-hall-api`.
+### Link and configure
+
+```bash
+vercel link --yes --project market-junction
+```
+
+If the project does not exist yet, run `vercel link` and let the CLI create it, or import the repository at [vercel.com/new](https://vercel.com/new).
+
+### Production environment variables
+
+Add these in Vercel → **Project → Settings → Environment Variables**, or with the CLI:
+
+| Variable | Value |
+|----------|-------|
+| `DATABASE_URL` | Neon **pooled** connection string |
+| `DIRECT_URL` | Neon **direct** connection string |
+| `NEXTAUTH_SECRET` | Long random string |
+| `AUTH_SECRET` | Same value as `NEXTAUTH_SECRET` |
+| `NEXTAUTH_URL` | `https://<your-production-domain>` |
+| `NEXT_PUBLIC_APP_URL` | Same as `NEXTAUTH_URL` |
+| `NEXT_PUBLIC_APP_NAME` | `Market Junction` |
+| `CRON_SECRET` | Long random string |
+| `CHAT_CHECKOUT_SECRET` | Long random string |
+| `CHAT_MEDIA_SECRET` | Long random string |
+| `REQUIRE_EMAIL_VERIFICATION` | `true` in production |
+| `OPENAI_API_KEY` | Optional; assistant falls back to rules when unset |
+| Stripe / PayPal / Flutterwave / SMTP / VAPID keys | Optional, based on enabled features |
+
+`NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` must use the final domain, including `https://` and no trailing slash.
+
+### Deploy
+
+```bash
+vercel --prod
+```
+
+Vercel runs `scripts/prepare-prisma.js`, `prisma generate`, and `next build` via [`vercel.json`](./vercel.json).
+
+### Post-deploy checks
+
+```bash
+curl -I https://<your-production-domain>/
+curl https://<your-production-domain>/api/config/public
+curl https://<your-production-domain>/api/delivery/zones
+```
+
+Sign in with the seeded production admin account and confirm products, storefront banners, checkout, and the assistant load.
 
 ---
 
-## Step 4 — Webhooks and third-party callbacks
+## Step 3 — Automatic deploys
 
-Point external services at the **Render API** URL:
+Connect the GitHub repository in Vercel → **Settings → Git**, with:
 
-| Service | Endpoint |
-|---------|----------|
-| Stripe | `https://markay-hall-api.onrender.com/api/payments/webhook` |
-| Flutterwave | `https://markay-hall-api.onrender.com/api/payments/flutterwave/webhook` |
+- Production branch: `main`
+- Framework: Next.js
+- Build command: from `vercel.json`
+- Install command: `npm install`
 
-Payment return pages load on Vercel; verification API calls are proxied to Render.
+Every push to `main` then deploys automatically. Alternatively, set `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` GitHub Actions secrets for [`.github/workflows/vercel-production.yml`](./.github/workflows/vercel-production.yml).
 
 ---
 
 ## Local development
 
-Unchanged — SQLite via `DATABASE_URL="file:./dev.db"`. Do **not** set `RENDER_BACKEND_URL` locally.
-
 ```bash
-cp .env.example .env
+cp .env.example .env.local
+# Fill DATABASE_URL and DIRECT_URL with Neon connection strings
 npm install
-npm run db:push
+npx prisma generate
+npx prisma db push
 npm run db:seed
 npm run dev
 ```
+
+`npm run build:render` is a legacy Render command. Use `npm run build` for Vercel.
+
+---
+
+## Uploads on Vercel
+
+Vercel functions have an ephemeral filesystem. Local uploads written under `public/uploads` disappear between deployments and are not shared across function instances. For production image, voice-note, receipt, and document uploads, configure a persistent object store (for example Vercel Blob, S3, or Cloudflare R2) and set `NEXT_PUBLIC_UPLOAD_BASE_URL` to its public base URL. Until then, product images stored as URLs and bundled assets work normally; chat/private uploads need persistent storage for reliable production use.
+
+---
+
+## Assistant privacy & retention
+
+- Private chat photos, voice notes, and documents are served through short-lived, visitor-scoped signed URLs and deleted after `CHAT_MEDIA_RETENTION_HOURS` (default 72).
+- Chat transcripts are deleted after `CHAT_TRANSCRIPT_RETENTION_DAYS` (default 30); stale checkout intents and old assistant analytics metadata are removed by the daily `/api/cron/chat-retention` job.
+- A shopper's delivery county is saved only in that browser's local storage and expires after 30 days, or when “Clear location” is used.
+- Payment PINs, OTPs, and verification codes are rejected in chat, voice transcripts, and uploads. They must only be entered on the payment provider's own page.
+- Set `CHAT_CHECKOUT_SECRET` and `CHAT_MEDIA_SECRET` to strong random values in production. Never commit real secrets.
+
+Vercel Hobby supports daily cron jobs. Add a Vercel Cron entry for `/api/cron/chat-retention` if automated retention is required in production.
 
 ---
 
@@ -141,17 +186,17 @@ npm run dev
 | Issue | Fix |
 |-------|-----|
 | Auth cookies not sticking | `NEXTAUTH_URL` must exactly match the browser URL (scheme + host, no trailing slash). |
-| Auth login fails on Vercel | Set `AUTH_SECRET` and `NEXTAUTH_SECRET` to the same value. Run bootstrap-users endpoint. Auth runs on Vercel, not Render. |
-| API 502 from Vercel | Render service may be restarting after deploy; check Render logs. |
-| Uploads 404 on Vercel | Set `RENDER_BACKEND_URL` on Vercel (uploads are proxied to Render disk). Re-upload images after fixing env. |
-| Upload 502 on Vercel | Fixed: browser uploads go direct to Render via `/api/upload/token`. Ensure `CRON_SECRET` matches on Vercel and Render. |
-| Upload too large | Max 15MB per image; use direct Render upload (automatic in production). |
-| Prisma errors on Vercel build | `DATABASE_URL` must be Postgres **external** URL. |
-| Cron unauthorized | `CRON_SECRET` must match on Render API and cron services. |
+| Prisma connection pool errors | Use the Neon **pooled** URL for `DATABASE_URL`; use the **direct** URL for `DIRECT_URL`. |
+| Prisma migration fails | Run `npx prisma db push` with `DIRECT_URL` set. |
+| `P1001` / connection timeout | Confirm the Neon project is active and Vercel region can reach `aws-us-east-1`. |
+| Build can't find `@prisma/client` | Ensure `prisma generate` runs; `postinstall` and `vercel.json` both handle this. |
+| Cron unauthorized | `CRON_SECRET` must be present on Vercel and sent as `Authorization: Bearer`. |
+| Uploads disappear | Configure persistent object storage; see the uploads section above. |
+| Assistant has no AI reply | Set `OPENAI_API_KEY`; without it, rules-based assistant responses are used. |
 
 ---
 
-## Demo logins (after seed or `npm run users:production`)
+## Demo logins (after seed)
 
 | Role | Email | Password |
 |------|-------|----------|

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonSuccess } from "@/lib/api-response";
+import { SITE_NAME } from "@/lib/brand";
 import { sendTemplateEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +58,7 @@ export async function POST(request) {
           to: email,
           subject: `Reset your password`,
           template: "password-reset.hbs",
-          data: { resetUrl, siteName: process.env.NEXT_PUBLIC_APP_NAME || "Markay Hall" },
+          data: { resetUrl, siteName: SITE_NAME },
         });
       } catch (err) {
         console.error("[forgot-password] email", err);

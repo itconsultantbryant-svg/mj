@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { SITE_NAME } from "@/lib/brand";
 
 const links = [
   { href: "/admin/dashboard", label: "Dashboard" },
@@ -19,8 +18,11 @@ const links = [
   { href: "/admin/blog/posts", label: "Blog" },
   { href: "/admin/marketing/coupons", label: "Marketing" },
   { href: "/admin/reports", label: "Reports" },
+  { href: "/admin/finance", label: "Finance" },
   { href: "/admin/analytics", label: "Shop analytics" },
   { href: "/admin/settings/general", label: "Settings" },
+  { href: "/admin/settings/exchange-rates", label: "Rates & audit" },
+  { href: "/admin/assistant", label: "Assistant ops" },
   { href: "/admin/integrations", label: "Integrations" },
 ];
 
@@ -32,9 +34,10 @@ export function AdminShell({ children }) {
 
   return (
     <div className="flex min-h-screen bg-muted/20">
-      <aside className="hidden w-56 shrink-0 border-r border-primary/10 bg-card md:block">
-        <div className="flex h-16 items-center border-b border-primary/10 px-3">
+      <aside className="hidden w-60 shrink-0 border-r border-primary/10 bg-card md:block">
+        <div className="flex h-20 flex-col justify-center border-b border-primary/10 px-4 py-3">
           <BrandLogo href="/admin/dashboard" size="sm" />
+          <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">Admin</span>
         </div>
         <nav className="space-y-1 p-3">
           {links.map((l) => {
@@ -44,8 +47,8 @@ export function AdminShell({ children }) {
               <Link
                 key={l.href}
                 href={l.href}
-                className={`block rounded-md px-3 py-2 text-sm hover:bg-muted ${
-                  isActive ? "bg-primary/10 font-medium text-primary" : ""
+                className={`block rounded-md border-l-2 px-3 py-2 text-sm hover:bg-muted ${
+                  isActive ? "border-accent bg-primary/10 font-medium text-primary" : "border-transparent"
                 }`}
               >
                 {l.label}
@@ -56,7 +59,7 @@ export function AdminShell({ children }) {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between border-b border-primary/10 bg-card px-4">
-          <span className="text-sm font-medium text-muted-foreground md:hidden">{SITE_NAME} Admin</span>
+          <BrandLogo href="/admin/dashboard" size="sm" className="md:hidden" />
           <Button variant="outline" size="sm" type="button" onClick={() => signOut({ callbackUrl: "/" })}>
             Sign out
           </Button>

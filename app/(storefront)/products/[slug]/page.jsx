@@ -28,7 +28,7 @@ export async function generateMetadata({ params }) {
   });
   if (!product) return { title: "Not found" };
   return {
-    title: product.metaTitle || `${product.name} · ShopLIB`,
+    title: product.metaTitle || product.name,
     description: product.metaDescription || product.shortDescription || undefined,
   };
 }
@@ -142,17 +142,17 @@ export default async function ProductDetailPage({ params }) {
     <div className="relative overflow-hidden">
       <StorefrontHeroBackdrop contentClassName="py-8 sm:py-10">
         <nav className="flex flex-wrap items-center gap-1 text-sm text-white/75" aria-label="Breadcrumb">
-          <Link href="/" className="rounded-md px-1 transition hover:text-[#FFBF00]">
+          <Link href="/" className="rounded-md px-1 transition hover:text-white">
             Home
           </Link>
           <span className="text-white/40">/</span>
-          <Link href="/products" className="rounded-md px-1 transition hover:text-[#FFBF00]">
+          <Link href="/products" className="rounded-md px-1 transition hover:text-white">
             Products
           </Link>
           {product.category?.slug ? (
             <>
               <span className="text-white/40">/</span>
-              <Link href={`/category/${product.category.slug}`} className="rounded-md px-1 transition hover:text-[#FFBF00]">
+              <Link href={`/category/${product.category.slug}`} className="rounded-md px-1 transition hover:text-white">
                 {product.category.name}
               </Link>
             </>

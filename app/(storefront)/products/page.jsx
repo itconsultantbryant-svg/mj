@@ -7,7 +7,7 @@ import {
   parseProductListParams,
   productListOrderBy,
 } from "@/lib/storefront-catalog";
-import { ProductFiltersSidebar } from "@/components/storefront/product-filters-sidebar";
+import { ProductFiltersDrawer } from "@/components/storefront/product-filters-drawer";
 import { ProductPagination } from "@/components/storefront/product-pagination";
 import { ProductListControls } from "@/components/storefront/product-list-controls";
 import { StorefrontSearchBar } from "@/components/storefront/storefront-search-bar";
@@ -18,7 +18,7 @@ import { SITE_NAME } from "@/lib/brand";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: `Products · ${SITE_NAME}` };
+  return { title: "Products" };
 }
 
 export default async function ProductsPage({ searchParams }) {
@@ -72,7 +72,7 @@ export default async function ProductsPage({ searchParams }) {
   return (
     <div>
       <StorefrontHeroBackdrop>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FFBF00]">Catalog</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Catalog</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">All products</h1>
         <p className="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
           {total} items from verified sellers on {SITE_NAME} — filter, compare, and checkout in one place.
@@ -94,7 +94,9 @@ export default async function ProductsPage({ searchParams }) {
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
-        <ProductFiltersSidebar basePath="/products" categories={categories} brands={brands} q={q} mode="all" />
+        <div className="lg:sticky lg:top-24">
+          <ProductFiltersDrawer basePath="/products" categories={categories} brands={brands} q={q} />
+        </div>
         <div>
           {products.length === 0 ? (
             <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">

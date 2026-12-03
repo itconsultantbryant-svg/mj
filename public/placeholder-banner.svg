@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" fill="none">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#ea580c"/>
-      <stop offset="1" stop-color="#c2410c"/>
+      <stop stop-color="#002161"/>
+      <stop offset="1" stop-color="#00143d"/>
     </linearGradient>
   </defs>
   <rect width="1200" height="400" fill="url(#g)"/>
-  <text x="80" y="220" fill="white" font-family="system-ui,sans-serif" font-size="42" font-weight="700">ShopLIB</text>
-  <text x="80" y="270" fill="#ffedd5" font-family="system-ui,sans-serif" font-size="20">Multivendor marketplace</text>
+  <circle cx="1060" cy="80" r="140" fill="#E11A26" fill-opacity="0.22"/>
+  <text x="80" y="210" fill="white" font-family="system-ui,sans-serif" font-size="52" font-weight="800">Market Junction</text>
+  <text x="80" y="262" fill="#fecdd3" font-family="system-ui,sans-serif" font-size="22">Buy &amp; sell across Liberia — safe, fast delivery</text>
 </svg>
