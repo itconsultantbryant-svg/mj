@@ -74,27 +74,18 @@ export function HomePageView({
           <div className="grid gap-4 lg:grid-cols-12 lg:items-stretch lg:gap-6">
             <Link
               href={primaryBanner.link || "/products"}
-              className="group relative flex min-h-[210px] overflow-hidden rounded-2xl border border-white/20 bg-black/20 shadow-xl ring-1 ring-white/10 transition hover:shadow-2xl lg:col-span-7 lg:min-h-[280px]"
+              className="group relative flex min-h-[210px] items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-[#00184A] shadow-xl ring-1 ring-white/10 transition hover:shadow-2xl lg:col-span-7 lg:min-h-[280px]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={resolveMediaUrl(primaryBanner.image)}
                 alt={primaryBanner.title}
-                className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03]"
+                className="h-full w-full object-contain transition duration-700 ease-out group-hover:scale-[1.01]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#00184A]/95 via-primary/55 to-transparent" />
-              <div className="relative mt-auto flex w-full flex-col justify-end p-5 sm:p-7 lg:p-8">
-                <p className="text-xs font-semibold uppercase tracking-widest text-white/75">
-                  Featured on {SITE_NAME}
-                </p>
-                <p className="mt-1 max-w-lg text-2xl font-bold leading-tight text-white sm:text-3xl">
-                  {primaryBanner.title}
-                </p>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-white/90">
-                  Shop the collection
-                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />
-                </span>
-              </div>
+              <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-primary/90 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-sm">
+                Shop collection
+                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden />
+              </span>
             </Link>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-rows-2 lg:gap-6">
@@ -102,22 +93,18 @@ export function HomePageView({
                 <Link
                   key={banner.id}
                   href={banner.link || "/products"}
-                  className="group relative flex min-h-[140px] overflow-hidden rounded-2xl border border-white/20 bg-black/20 shadow-lg ring-1 ring-white/10 transition hover:shadow-xl sm:min-h-[160px]"
+                  className="group relative flex min-h-[140px] items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-[#00184A] shadow-lg ring-1 ring-white/10 transition hover:shadow-xl sm:min-h-[160px]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={resolveMediaUrl(banner.image)}
                     alt={banner.title}
-                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                    className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.01]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#00184A]/90 to-transparent" />
-                  <div className="relative flex h-full flex-col justify-center p-4 sm:p-5">
-                    <p className="text-sm font-semibold text-white sm:text-base">{banner.title}</p>
-                    <span className="mt-1 inline-flex items-center gap-1 text-xs text-white/80">
-                      Explore
-                      <ArrowRight className="h-3 w-3" aria-hidden />
-                    </span>
-                  </div>
+                  <span className="absolute bottom-2 right-3 inline-flex items-center gap-1 rounded-full bg-primary/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg backdrop-blur-sm">
+                    Explore
+                    <ArrowRight className="h-3 w-3" aria-hidden />
+                  </span>
                 </Link>
               ))}
               {secondaryBanners.length === 0 ? (
