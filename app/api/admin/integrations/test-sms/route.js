@@ -28,7 +28,7 @@ export async function POST(request) {
     ...result,
     configured: isSmsConfigured(),
     hint: result.skipped
-      ? "Add Twilio credentials to .env or check server logs for the message body."
+      ? "Add WINLIB_API_KEY (preferred) or Twilio credentials to .env, or check server logs for the message body."
       : undefined,
   });
 }

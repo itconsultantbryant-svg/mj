@@ -20,6 +20,7 @@ const confirmSchema = z.object({
     "wallet",
     "orange_money",
     "mtn_mobile_money",
+    "winlib_card",
   ]),
   guestEmail: z.string().email().optional(),
   guestName: z.string().min(1).max(120).optional(),
@@ -183,6 +184,7 @@ export async function POST(request) {
     });
 
     const needsProvider = data.paymentMethod === "stripe" || data.paymentMethod === "paypal" ||
+      data.paymentMethod === "winlib_card" ||
       data.paymentMethod === "orange_money" || data.paymentMethod === "mtn_mobile_money";
 
     return jsonSuccess({
@@ -191,6 +193,9 @@ export async function POST(request) {
       total: order.total,
       paymentMethod: data.paymentMethod,
       clientSecret: order.clientSecret || null,
+      publishableKey: order.publishableKey || null,
+      paymentProvider: data.paymentMethod === "winlib_card" ? "winlib" : null,
+      winlibCard: order.winlibCard || null,
       approvalUrl: order.approvalUrl || null,
       mobileMoney: order.mobileMoney || null,
       invoiceUrl: quote.customerId ? `/dashboard/orders/${order.orderId}/invoice` : null,

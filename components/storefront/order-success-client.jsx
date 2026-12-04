@@ -14,9 +14,71 @@ function OrderSuccessContent() {
   const deliveryPin = searchParams.get("pin");
   const redirectStatus = searchParams.get("redirect_status");
   const paymentIntent = searchParams.get("payment_intent");
+  const provider = searchParams.get("provider");
 
   const [paymentNote, setPaymentNote] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [winlibFailed, setWinlibFailed] = useState(false);
+
+  useEffect(() => {
+    if (provider !== "winlib" || !code || code === "—") return;
+
+    let cancelled = false;
+    let timer = null;
+    let attempts = 0;
+    setConfirming(true);
+
+    async function poll() {
+      try {
+        const res = await fetch(`/api/payments/winlib/status?order=${encodeURIComponent(code)}`, {
+          cache: "no-store",
+        });
+        const json = await res.json();
+        if (cancelled) return;
+
+        const paymentStatus = json?.data?.paymentStatus;
+        const status = json?.data?.status;
+
+        if (paymentStatus === "paid" || status === "succeeded") {
+          setPaymentNote("Payment received — thank you.");
+          setConfirming(false);
+          return;
+        }
+        if (status === "failed" || paymentStatus === "failed") {
+          setWinlibFailed(true);
+          setPaymentNote(
+            "Payment did not complete. You can try again or contact support with your order code.",
+          );
+          setConfirming(false);
+          return;
+        }
+
+        attempts += 1;
+        if (attempts >= 30) {
+          setConfirming(false);
+          setPaymentNote("Payment is still processing. We will update your order shortly.");
+          return;
+        }
+        timer = setTimeout(poll, 4000);
+      } catch {
+        if (cancelled) return;
+        attempts += 1;
+        if (attempts >= 30) {
+          setConfirming(false);
+          setPaymentNote("We could not check payment just now. Use track order to see the latest status.");
+          return;
+        }
+        timer = setTimeout(poll, 4000);
+      }
+    }
+
+    poll();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [provider, code]);
 
   useEffect(() => {
     if (!code || code === "—") return;
@@ -65,7 +127,7 @@ function OrderSuccessContent() {
     };
   }, [paymentIntent, code, redirectStatus]);
 
-  const failed = redirectStatus === "failed";
+  const failed = redirectStatus === "failed" || winlibFailed;
 
   return (
     <div className="mx-auto max-w-lg px-4 py-16 text-center sm:px-6 lg:py-20">

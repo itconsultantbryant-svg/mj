@@ -339,6 +339,67 @@ export function ShopAssistant() {
       });
   }, [open, deliveryCompanies.length]);
 
+  useEffect(() => {
+    const result = checkoutResult;
+    if (
+      !result ||
+      result.paymentProvider !== "winlib" ||
+      result.clientSecret ||
+      result.paid ||
+      !result.winlibCard?.reference
+    ) {
+      return;
+    }
+
+    const reference = result.winlibCard.reference;
+    let cancelled = false;
+    let timer = null;
+    let attempts = 0;
+
+    async function poll() {
+      try {
+        const res = await fetch(
+          `/api/payments/winlib/status?reference=${encodeURIComponent(reference)}&order=${encodeURIComponent(result.code)}`,
+          { cache: "no-store" },
+        );
+        const json = await res.json();
+        if (cancelled) return;
+        const data = json?.data || {};
+
+        if (data.clientSecret && data.publishableKey) {
+          setCheckoutResult((cur) =>
+            cur
+              ? {
+                  ...cur,
+                  clientSecret: data.clientSecret,
+                  publishableKey: data.publishableKey,
+                }
+              : cur,
+          );
+          return;
+        }
+        if (data.paymentStatus === "paid" || data.status === "succeeded") {
+          setCheckoutResult((cur) => (cur ? { ...cur, paid: true } : cur));
+          return;
+        }
+
+        attempts += 1;
+        if (attempts < 30) timer = setTimeout(poll, 2000);
+      } catch {
+        if (cancelled) return;
+        attempts += 1;
+        if (attempts < 30) timer = setTimeout(poll, 2000);
+      }
+    }
+
+    poll();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [checkoutResult]);
+
   const addImage = (file) => {
     if (!file.type || !file.type.startsWith("image/")) return;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -2111,6 +2172,16 @@ export function ShopAssistant() {
                 Code <span className="font-bold text-primary">{checkoutResult.code}</span> · Total ${Number(checkoutResult.total).toFixed(2)}
               </p>
               <p className="mt-1 text-[10px] text-muted-foreground">{checkoutResult.note}</p>
+              {checkoutResult.paymentProvider === "winlib" &&
+                !checkoutResult.clientSecret &&
+                !checkoutResult.paid && (
+                  <p className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Preparing secure card payment…
+                  </p>
+                )}
+              {checkoutResult.paid && (
+                <p className="mt-1 text-[10px] font-medium text-primary">Payment received.</p>
+              )}
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button
                   size="sm"
@@ -2141,6 +2212,8 @@ export function ShopAssistant() {
                 <div className="mt-3 rounded-lg bg-background/70 p-2">
                   <StripeChatPayment
                     clientSecret={checkoutResult.clientSecret}
+                    publishableKey={checkoutResult.publishableKey}
+                    provider={checkoutResult.paymentProvider}
                     orderCode={checkoutResult.code}
                     onPaid={trackChatOrder}
                   />

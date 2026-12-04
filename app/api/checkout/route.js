@@ -10,6 +10,13 @@ import { notifyMany } from "@/lib/notify";
 import { alertCustomer, formatOrderSms } from "@/lib/marketplace-notify";
 import { smsSellers } from "@/lib/seller-sms";
 import { initiateMobileMoneyPayment, isMobileMoneyMethod } from "@/lib/mobile-money";
+import {
+  createWinlibCollection,
+  isWinlibConfigured,
+  normalizeWinlibCollection,
+  waitForWinlibCollection,
+} from "@/lib/winlib";
+import { confirmWinlibOrder } from "@/lib/winlib-payments";
 import { VISITOR_COOKIE } from "@/lib/chat/visitor";
 import { recordPurchaseFromOrder, getOrderItemsForTracking } from "@/lib/chat/purchase";
 import { generateDeliveryOtp } from "@/lib/marketplace-statuses";
@@ -87,6 +94,10 @@ export async function POST(request) {
 
     if (paymentMethod === "paypal" && !isPayPalConfigured()) {
       return jsonError("PayPal is not configured on this store", [], 503);
+    }
+
+    if (paymentMethod === "winlib_card" && !isWinlibConfigured()) {
+      return jsonError("Card payment is not configured on this store", [], 503);
     }
 
     const visibility = catalogProductVisibilityWhere();
@@ -382,6 +393,89 @@ export async function POST(request) {
 
       let clientSecret = null;
       let approvalUrl = null;
+      let cardPublishableKey = null;
+      let winlibCard = null;
+      let winlibPaid = false;
+
+      if (paymentMethod === "winlib_card") {
+        try {
+          const externalId = `CARD-${result.order.code}-${Math.random()
+            .toString(36)
+            .slice(2, 8)
+            .toUpperCase()}`;
+          const created = normalizeWinlibCollection(
+            await createWinlibCollection({
+              provider: "stripe",
+              amount: result.total,
+              currency: "USD",
+              externalId,
+            }),
+          );
+
+          if (!created.id) {
+            return jsonError("Card payment could not be started", [], 502);
+          }
+
+          const collection = await waitForWinlibCollection("stripe", created.id, {
+            attempts: 4,
+            delayMs: 700,
+            wantClientSecret: true,
+          });
+
+          await prisma.transaction.create({
+            data: {
+              orderId: result.order.id,
+              customerId,
+              type: "payment",
+              method: "winlib_card",
+              amount: result.total,
+              status: collection.status === "succeeded" ? "completed" : "pending",
+              reference: created.id,
+              meta: JSON.stringify({
+                provider: "winlib",
+                winlibProvider: "stripe",
+                externalId,
+                status: collection.status,
+                failureCode: collection.failureCode,
+              }),
+            },
+          });
+          await prisma.order.update({
+            where: { id: result.order.id },
+            data: {
+              paymentStatus: collection.status === "succeeded" ? "paid" : "pending",
+              trackingId: created.id,
+            },
+          });
+
+          if (collection.status === "succeeded") {
+            await confirmWinlibOrder({
+              orderId: result.order.id,
+              reference: created.id,
+              provider: "stripe",
+              amountCents: Math.round(Number(result.total) * 100),
+              currency: "USD",
+              source: "winlib-create",
+            });
+            winlibPaid = true;
+            winlibCard = {
+              reference: created.id,
+              providerStatus: collection.status,
+            };
+          } else {
+            clientSecret = collection.clientSecret || null;
+            cardPublishableKey = collection.publishableKey || null;
+            winlibCard = {
+              reference: created.id,
+              providerStatus: collection.status,
+              ready: Boolean(clientSecret && cardPublishableKey),
+            };
+          }
+        } catch (err) {
+          console.error("[checkout] Winlib card payment failed", err);
+          return jsonError("Could not start card payment", [], 502);
+        }
+      }
 
       if (paymentMethod === "stripe") {
         try {
@@ -484,16 +578,16 @@ export async function POST(request) {
         code: result.order.code,
         total: result.total,
         clientSecret,
+        publishableKey: cardPublishableKey,
         approvalUrl,
         paymentMethod,
         paymentStatus:
-          paymentMethod === "wallet"
+          winlibPaid || mobileMoney?.paid || paymentMethod === "wallet"
             ? "paid"
-            : isMobileMoneyMethod(paymentMethod)
-              ? "pending"
-              : "pending",
+            : "pending",
         deliveryPin: result.order.deliveryOtp || null,
         mobileMoney,
+        winlibCard,
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "CHECKOUT_FAILED";

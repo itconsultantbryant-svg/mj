@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -17,7 +17,7 @@ import { toast } from "sonner";
 
 const STEPS = ["Delivery", "Payment", "Review"];
 
-function StripePayStep({ orderCode, onPaid }) {
+function StripePayStep({ orderCode, returnUrl, onPaid }) {
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -28,7 +28,9 @@ function StripePayStep({ orderCode, onPaid }) {
     const { error } = await stripe.confirmPayment({
       elements,
       confirmParams: {
-        return_url: `${typeof window !== "undefined" ? window.location.origin : ""}/order-success?code=${encodeURIComponent(orderCode)}`,
+        return_url:
+          returnUrl ||
+          `${typeof window !== "undefined" ? window.location.origin : ""}/order-success?code=${encodeURIComponent(orderCode)}`,
       },
     });
     setBusy(false);
@@ -53,6 +55,207 @@ function StripePayStep({ orderCode, onPaid }) {
           "Pay now"
         )}
       </Button>
+    </div>
+  );
+}
+
+const MOBILE_MONEY_STATUS_LABELS = {
+  queued: "Waiting for the provider to accept the request…",
+  submitting: "Sending the payment request…",
+  requires_action: "Approve the payment prompt on your phone.",
+  pending: "Waiting for the provider to confirm payment…",
+  unknown: "The provider has not confirmed yet. Keep this page open.",
+  succeeded: "Payment received.",
+  failed: "Payment did not complete.",
+};
+
+function MobileMoneyPending({ info }) {
+  const router = useRouter();
+  const [status, setStatus] = useState(info.providerStatus || "pending");
+  const [checking, setChecking] = useState(Boolean(info.winlib));
+
+  useEffect(() => {
+    if (!info.winlib || !info.reference) {
+      setChecking(false);
+      return;
+    }
+
+    let cancelled = false;
+    let timer = null;
+
+    async function poll() {
+      try {
+        const res = await fetch(
+          `/api/payments/winlib/status?reference=${encodeURIComponent(info.reference)}&order=${encodeURIComponent(info.code)}`,
+          { cache: "no-store" },
+        );
+        const json = await res.json();
+        if (cancelled) return;
+
+        const next = json?.data?.status;
+        if (next) setStatus(next);
+
+        if (json?.data?.paymentStatus === "paid" || next === "succeeded") {
+          setChecking(false);
+          router.push(
+            `/order-success?code=${encodeURIComponent(info.code)}&provider=winlib`,
+          );
+          return;
+        }
+        if (next === "failed") {
+          setChecking(false);
+          return;
+        }
+      } catch {
+        // Keep polling; transient network errors are expected.
+      }
+    }
+
+    poll();
+    timer = setInterval(poll, 4000);
+
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [info, router]);
+
+  const failed = status === "failed";
+
+  return (
+    <div className="mx-auto max-w-lg space-y-6 py-12">
+      <h1 className="text-2xl font-bold">
+        {failed ? "Payment incomplete" : "Complete mobile money payment"}
+      </h1>
+      <p className="text-sm text-muted-foreground">Order {info.code}</p>
+      <Card>
+        <CardContent className="space-y-3 p-6 text-sm">
+          {info.reference ? (
+            <p>
+              <span className="font-medium">Reference: </span>
+              <span className="font-mono break-all">{info.reference}</span>
+            </p>
+          ) : null}
+          <p className="leading-relaxed text-muted-foreground">{info.instructions}</p>
+          {info.winlib ? (
+            <p
+              className={`flex items-center gap-2 text-sm font-medium ${
+                failed ? "text-destructive" : "text-primary"
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              {checking && !failed ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : null}
+              {MOBILE_MONEY_STATUS_LABELS[status] || "Checking payment status…"}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              After you pay, Market Junction will confirm your order. You can track it anytime.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button asChild>
+          <Link href={`/order-success?code=${encodeURIComponent(info.code)}&provider=winlib`}>
+            View order
+          </Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href={`/track-order?code=${encodeURIComponent(info.code)}`}>Track order</Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href="/products">Continue shopping</Link>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CardPreparing({ info, onReady }) {
+  const router = useRouter();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer = null;
+    let attempts = 0;
+
+    async function poll() {
+      try {
+        const res = await fetch(
+          `/api/payments/winlib/status?reference=${encodeURIComponent(info.reference)}&order=${encodeURIComponent(info.code)}`,
+          { cache: "no-store" },
+        );
+        const json = await res.json();
+        if (cancelled) return;
+
+        const data = json?.data || {};
+        if (data.clientSecret && data.publishableKey) {
+          onReady(data.clientSecret, data.publishableKey, info.code);
+          return;
+        }
+        if (data.paymentStatus === "paid" || data.status === "succeeded") {
+          router.push(`/order-success?code=${encodeURIComponent(info.code)}&provider=winlib`);
+          return;
+        }
+        if (data.status === "failed" || data.paymentStatus === "failed") {
+          setFailed(true);
+          return;
+        }
+
+        attempts += 1;
+        if (attempts >= 30) {
+          setFailed(true);
+          return;
+        }
+        timer = setTimeout(poll, 2000);
+      } catch {
+        if (cancelled) return;
+        attempts += 1;
+        if (attempts >= 30) {
+          setFailed(true);
+          return;
+        }
+        timer = setTimeout(poll, 2000);
+      }
+    }
+
+    poll();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [info, onReady, router]);
+
+  return (
+    <div className="mx-auto max-w-lg space-y-6 py-12 text-center">
+      {failed ? null : (
+        <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" aria-hidden />
+      )}
+      <h1 className="text-2xl font-bold">
+        {failed ? "Card payment could not start" : "Preparing secure card payment…"}
+      </h1>
+      <p className="text-sm text-muted-foreground">Order {info.code}</p>
+      {failed ? (
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Button asChild>
+            <Link href={`/order-success?code=${encodeURIComponent(info.code)}&provider=winlib`}>
+              View order
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/checkout">Try again</Link>
+          </Button>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          This usually takes a few seconds. Keep this page open.
+        </p>
+      )}
     </div>
   );
 }
@@ -85,7 +288,7 @@ export function CheckoutWizard() {
   const [deliveryCompanies, setDeliveryCompanies] = useState([]);
   const [deliveryCompanyId, setDeliveryCompanyId] = useState("");
   const [deliverySpeed, setDeliverySpeed] = useState(/** @type {"standard"|"express"} */ ("standard"));
-  const [paymentMethod, setPaymentMethod] = useState(/** @type {"cod"|"bank"|"stripe"|"paypal"|"wallet"} */ ("cod"));
+  const [paymentMethod, setPaymentMethod] = useState(/** @type {"cod"|"bank"|"stripe"|"paypal"|"wallet"|"winlib_card"} */ ("cod"));
   const [paymentOptions, setPaymentOptions] = useState(
     /** @type {{ id: string; displayName: string }[]} */ ([
       { id: "cod", displayName: "Cash on delivery" },
@@ -96,15 +299,39 @@ export function CheckoutWizard() {
   const [deliveryType, setDeliveryType] = useState(/** @type {"shipping"|"pickup"} */ ("shipping"));
   const [pickupPoints, setPickupPoints] = useState([]);
   const [pickupPointId, setPickupPointId] = useState("");
-  const [stripeCtx, setStripeCtx] = useState(/** @type {{ clientSecret: string; orderCode: string } | null} */ (null));
+  const [stripeCtx, setStripeCtx] = useState(
+    /** @type {{ clientSecret: string; orderCode: string; stripePromise: any; provider: "stripe"|"winlib" } | null} */ (null),
+  );
   const [mobileMoneyInfo, setMobileMoneyInfo] = useState(
-    /** @type {{ reference: string; instructions: string; code: string } | null} */ (null),
+    /** @type {{ reference: string; instructions: string; code: string; winlib?: boolean; providerStatus?: string } | null} */ (null),
+  );
+  const [cardSetup, setCardSetup] = useState(
+    /** @type {{ code: string; reference: string } | null} */ (null),
+  );
+
+  const handleCardReady = useCallback(
+    async (clientSecret, publishableKey, orderCode) => {
+      const winlibStripe = await loadStripe(publishableKey);
+      if (!winlibStripe) {
+        toast.error("Could not load secure card payment.");
+        return;
+      }
+      setStripeCtx({
+        clientSecret,
+        orderCode,
+        stripePromise: winlibStripe,
+        provider: "winlib",
+      });
+      setCardSetup(null);
+    },
+    [],
   );
 
   const PAYMENT_DESC = {
     cod: "Pay when your order arrives.",
     bank: "You will receive transfer instructions by email.",
     stripe: "Visa, Mastercard, and more — secure checkout.",
+    winlib_card: "Visa, Mastercard, and more — secure checkout.",
     paypal: "Pay with your PayPal account.",
     wallet: "Use your store wallet balance.",
   };
@@ -187,33 +414,12 @@ export function CheckoutWizard() {
       .catch(() => {});
   }, [isCustomer, status]);
 
+  if (cardSetup) {
+    return <CardPreparing info={cardSetup} onReady={handleCardReady} />;
+  }
+
   if (mobileMoneyInfo) {
-    return (
-      <div className="mx-auto max-w-lg space-y-6 py-12">
-        <h1 className="text-2xl font-bold">Complete mobile money payment</h1>
-        <p className="text-sm text-muted-foreground">Order {mobileMoneyInfo.code}</p>
-        <Card>
-          <CardContent className="space-y-3 p-6 text-sm">
-            <p>
-              <span className="font-medium">Reference: </span>
-              <span className="font-mono">{mobileMoneyInfo.reference}</span>
-            </p>
-            <p className="leading-relaxed text-muted-foreground">{mobileMoneyInfo.instructions}</p>
-            <p className="text-xs text-muted-foreground">
-              After you pay, Market Junction will confirm your order. You can track it anytime.
-            </p>
-          </CardContent>
-        </Card>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button asChild>
-            <Link href={`/track-order?code=${encodeURIComponent(mobileMoneyInfo.code)}`}>Track order</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/products">Continue shopping</Link>
-          </Button>
-        </div>
-      </div>
-    );
+    return <MobileMoneyPending info={mobileMoneyInfo} />;
   }
 
   if (!items.length && !stripeCtx) {
@@ -298,9 +504,23 @@ export function CheckoutWizard() {
         setSubmitting(false);
         return;
       }
-      const { code, clientSecret, approvalUrl, mobileMoney, deliveryPin } = json.data;
-      if (mobileMoney?.pending) {
+      const { code, clientSecret, publishableKey, approvalUrl, mobileMoney, deliveryPin } =
+        json.data;
+      if (json.data.paymentStatus === "paid") {
         clearCart();
+        toast.success("Payment received");
+        const pin = deliveryPin || json.data?.deliveryPin;
+        const pinQ = pin ? `&pin=${encodeURIComponent(pin)}` : "";
+        router.push(`/order-success?code=${encodeURIComponent(code)}${pinQ}`);
+        return;
+      }
+      if (mobileMoney) {
+        clearCart();
+        if (mobileMoney.paid) {
+          toast.success("Payment received");
+          router.push(`/order-success?code=${encodeURIComponent(code)}&provider=winlib`);
+          return;
+        }
         if (mobileMoney.paymentLink) {
           toast.success("Redirecting to secure mobile money checkout…");
           window.location.href = mobileMoney.paymentLink;
@@ -310,9 +530,15 @@ export function CheckoutWizard() {
           reference: mobileMoney.reference,
           instructions: mobileMoney.instructions,
           code,
+          winlib: Boolean(mobileMoney.winlib),
+          providerStatus: mobileMoney.providerStatus || (mobileMoney.failed ? "failed" : "pending"),
         });
         setSubmitting(false);
-        toast.success("Order created — complete mobile money payment");
+        toast[mobileMoney.failed ? "error" : "success"](
+          mobileMoney.failed
+            ? "Payment was not completed"
+            : "Order created — complete mobile money payment",
+        );
         return;
       }
       if (paymentMethod === "paypal") {
@@ -322,6 +548,36 @@ export function CheckoutWizard() {
           return;
         }
         window.location.href = approvalUrl;
+        return;
+      }
+      if (paymentMethod === "winlib_card") {
+        if (clientSecret && publishableKey) {
+          const winlibStripe = await loadStripe(publishableKey);
+          if (!winlibStripe) {
+            toast.error("Could not load secure card payment.");
+            setSubmitting(false);
+            return;
+          }
+          setStripeCtx({
+            clientSecret,
+            orderCode: code,
+            stripePromise: winlibStripe,
+            provider: "winlib",
+          });
+          setSubmitting(false);
+          return;
+        }
+
+        const reference = json.data.winlibCard?.reference;
+        if (reference) {
+          setCardSetup({ code, reference });
+          setSubmitting(false);
+          toast.success("Order created — preparing secure card payment");
+          return;
+        }
+
+        toast.error("Could not start card payment. Please try again.");
+        setSubmitting(false);
         return;
       }
       if (paymentMethod === "stripe") {
@@ -335,7 +591,12 @@ export function CheckoutWizard() {
           setSubmitting(false);
           return;
         }
-        setStripeCtx({ clientSecret, orderCode: code });
+        setStripeCtx({
+          clientSecret,
+          orderCode: code,
+          stripePromise,
+          provider: "stripe",
+        });
         setSubmitting(false);
         return;
       }
@@ -358,19 +619,26 @@ export function CheckoutWizard() {
           <p className="mt-1 text-sm text-muted-foreground">Secure delivery details and payment in a few steps.</p>
         </div>
 
-        {stripeCtx && stripePromise ? (
+        {stripeCtx?.stripePromise ? (
           <Card className="border-border/80 shadow-sm">
             <CardHeader>
               <CardTitle className="text-lg">Card payment</CardTitle>
               <p className="text-sm text-muted-foreground">Order {stripeCtx.orderCode}</p>
             </CardHeader>
             <CardContent>
-              <Elements stripe={stripePromise} options={{ clientSecret: stripeCtx.clientSecret }}>
+              <Elements stripe={stripeCtx.stripePromise} options={{ clientSecret: stripeCtx.clientSecret }}>
                 <StripePayStep
                   orderCode={stripeCtx.orderCode}
+                  returnUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/order-success?code=${encodeURIComponent(stripeCtx.orderCode)}${
+                    stripeCtx.provider === "winlib" ? "&provider=winlib" : ""
+                  }`}
                   onPaid={() => {
                     clearCart();
-                    router.push(`/order-success?code=${encodeURIComponent(stripeCtx.orderCode)}`);
+                    router.push(
+                      `/order-success?code=${encodeURIComponent(stripeCtx.orderCode)}${
+                        stripeCtx.provider === "winlib" ? "&provider=winlib" : ""
+                      }`,
+                    );
                   }}
                 />
               </Elements>

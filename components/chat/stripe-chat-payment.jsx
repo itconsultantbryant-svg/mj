@@ -6,7 +6,7 @@ import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-function InChatStripeForm({ orderCode, onPaid }) {
+function InChatStripeForm({ orderCode, provider, onPaid }) {
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -16,11 +16,12 @@ function InChatStripeForm({ orderCode, onPaid }) {
     if (!stripe || !elements) return;
     setBusy(true);
     setError("");
+    const returnUrl = `${window.location.origin}/order-success?code=${encodeURIComponent(orderCode)}${
+      provider === "winlib" ? "&provider=winlib" : ""
+    }`;
     const { error: stripeError } = await stripe.confirmPayment({
       elements,
-      confirmParams: {
-        return_url: `${window.location.origin}/order-success?code=${encodeURIComponent(orderCode)}`,
-      },
+      confirmParams: { return_url: returnUrl },
     });
     setBusy(false);
     if (stripeError) {
@@ -53,10 +54,11 @@ function InChatStripeForm({ orderCode, onPaid }) {
 
 /**
  * Provider-hosted card payment embedded in the assistant conversation.
+ * Pass `publishableKey` when using a Winlib-managed Stripe account.
  */
-export function StripeChatPayment({ clientSecret, orderCode, onPaid }) {
+export function StripeChatPayment({ clientSecret, orderCode, onPaid, publishableKey, provider }) {
   const [stripePromise, setStripePromise] = useState(null);
-  const publicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
+  const publicKey = publishableKey || process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY;
 
   useEffect(() => {
     if (publicKey) setStripePromise(loadStripe(publicKey));
@@ -79,7 +81,7 @@ export function StripeChatPayment({ clientSecret, orderCode, onPaid }) {
 
   return (
     <Elements stripe={stripePromise} options={{ clientSecret }}>
-      <InChatStripeForm orderCode={orderCode} onPaid={onPaid} />
+      <InChatStripeForm orderCode={orderCode} provider={provider} onPaid={onPaid} />
     </Elements>
   );
 }
