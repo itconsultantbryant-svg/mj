@@ -39,6 +39,7 @@ import { getVisitorKey, trackInteraction } from "@/lib/analytics/track-client";
 import { useVisitorKey } from "@/hooks/use-visitor-key";
 import { SITE_NAME } from "@/lib/brand";
 import { containsSensitiveCredential, CREDENTIAL_SAFETY_MESSAGE } from "@/lib/chat/security";
+import { fileToSearchDataUrl } from "@/lib/image-search-client";
 import { cn } from "@/lib/utils";
 import { resolveMediaUrl } from "@/lib/upload-url";
 import { useCartStore } from "@/store/cart-store";
@@ -50,7 +51,7 @@ const PROACTIVE_STATE_KEY = "shoplib_assistant_proactive_state";
 /**
  * @typedef {{ role: "user" | "assistant"; content: string; intent?: string }} ChatMsg
  * @typedef {{ id: string; name: string; slug: string; price: number; comparePrice?: number | null; thumbnail?: string | null; type?: string; stockQuantity?: number; seller?: { shopName?: string | null; shopSlug?: string | null } | null }} RecProduct
- * @typedef {{ id: string; url: string; path: string; instructions: string; groupId: string }} ChatImage
+ * @typedef {{ id: string; url: string; path: string; file?: File; instructions: string; groupId: string }} ChatImage
  * @typedef {{ id: string; slug: string; name: string; price: number; stock: number; available: boolean; matchLabel: string; matchNote: string; requiresConfirmation?: boolean; hasVariants?: boolean; groupId?: string | null; visualConfidence?: number | null; image?: string | null; category?: string | null; brand?: string | null; seller?: string | null; sellerSlug?: string | null; url: string }} SearchResult
  */
 
@@ -348,6 +349,7 @@ export function ShopAssistant() {
         id,
         url,
         path: "",
+        file,
         instructions: "",
         groupId: `item-${prev.length + 1}`,
       },
@@ -461,36 +463,21 @@ export function ShopAssistant() {
 
     setImageSearchLoading(true);
 
-    // Upload every image and keep the customer's grouping choice. Multiple
-    // photos of one item can be grouped as different angles, while separate
-    // products stay in their own group.
+    // Downscale each photo in the browser and send it directly. No image is
+    // written to the server filesystem, so this works on read-only hosts.
     const uploaded = [];
     try {
       for (const img of images) {
-        const form = new FormData();
-        // Re-create a File from the object URL for upload.
-        const resp = await fetch(img.url);
-        const blob = await resp.blob();
-        form.append("file", blob, `chat-${img.id}.jpg`);
-        if (img.instructions) form.append("instructions", img.instructions);
-
-        const res = await fetch("/api/chat/upload", {
-          method: "POST",
-          headers: { "X-Visitor-Key": vk },
-          credentials: "same-origin",
-          body: form,
+        const blob = img.file || (await (await fetch(img.url)).blob());
+        const dataUrl = await fileToSearchDataUrl(blob);
+        uploaded.push({
+          dataUrl,
+          groupId: img.groupId,
+          instructions: img.instructions,
         });
-        const json = await res.json();
-        if (json.success) {
-          uploaded.push({
-            ...json.data,
-            groupId: img.groupId,
-            instructions: img.instructions,
-          });
-        }
       }
 
-      if (!uploaded.length) throw new Error("No images were uploaded.");
+      if (!uploaded.length) throw new Error("No images were added.");
 
       const searchRes = await fetch("/api/chat/image-search", {
         method: "POST",
@@ -501,8 +488,7 @@ export function ShopAssistant() {
         credentials: "same-origin",
         body: JSON.stringify({
           images: uploaded.map((image) => ({
-            imageUrl: image.url,
-            imagePath: image.path,
+            dataUrl: image.dataUrl,
             instructions: image.instructions || "",
             groupId: image.groupId,
           })),

@@ -17,26 +17,40 @@ const MEDIA_URL_REFINEMENT = (value) =>
   value.startsWith("http://") ||
   value.startsWith("https://");
 
-const imageSchema = z.object({
-  imageUrl: z.string().min(1).refine(MEDIA_URL_REFINEMENT, {
-    message: "imageUrl must be a private chat media URL or absolute URL",
-  }),
-  imagePath: z.string().optional(),
-  instructions: z.string().max(2000).optional().default(""),
-  groupId: z.string().max(60).optional(),
-});
+const DATA_URL_REFINEMENT = (value) =>
+  /^data:image\/(?:png|jpe?g|webp|gif|avif);base64,[a-z0-9+/=\s]+$/i.test(value) &&
+  value.length <= 4_000_000;
+
+const imageSchema = z
+  .object({
+    imageUrl: z.string().min(1).refine(MEDIA_URL_REFINEMENT, {
+      message: "imageUrl must be a private chat media URL or absolute URL",
+    }).optional(),
+    // Direct, non-persisted image payload used when the deployment has no
+    // writable disk/object storage. Bounded to stay under request limits.
+    dataUrl: z.string().max(4_000_000).refine(DATA_URL_REFINEMENT, {
+      message: "dataUrl must be a base64 image data URL",
+    }).optional(),
+    imagePath: z.string().optional(),
+    instructions: z.string().max(2000).optional().default(""),
+    groupId: z.string().max(60).optional(),
+  })
+  .refine((data) => Boolean(data.imageUrl || data.dataUrl), {
+    message: "Provide an imageUrl or dataUrl",
+  });
 
 const postSchema = z
   .object({
     imageUrl: z.string().min(1).refine(MEDIA_URL_REFINEMENT).optional(),
+    dataUrl: z.string().max(4_000_000).refine(DATA_URL_REFINEMENT).optional(),
     imagePath: z.string().optional(),
     images: z.array(imageSchema).min(1).max(8).optional(),
     instructions: z.string().max(4000).optional().default(""),
     visitorKey: z.string().optional(),
     limit: z.coerce.number().min(1).max(20).default(8),
   })
-  .refine((data) => Boolean(data.imageUrl || data.images?.length), {
-    message: "Provide an imageUrl or images",
+  .refine((data) => Boolean(data.imageUrl || data.dataUrl || data.images?.length), {
+    message: "Provide an imageUrl, dataUrl, or images",
   });
 
 const COLORS = [
@@ -319,6 +333,7 @@ export async function POST(request) {
       : [
           {
             imageUrl: data.imageUrl,
+            dataUrl: data.dataUrl,
             imagePath: data.imagePath,
             instructions: data.instructions,
             groupId: "item-1",
@@ -328,9 +343,13 @@ export async function POST(request) {
     let inputs;
     try {
       inputs = rawInputs.map((input) => {
-        const mediaPath = mediaPathFromUrl(input.imageUrl, visitorKey, input.imagePath);
+        // Direct data URLs are analysed in-memory and never written to disk.
+        const mediaPath = input.dataUrl
+          ? null
+          : mediaPathFromUrl(input.imageUrl, visitorKey, input.imagePath);
         return {
           imageUrl: input.imageUrl,
+          dataUrl: input.dataUrl || null,
           imagePath: input.imagePath || mediaPath,
           mediaPath,
           instructions: input.instructions || "",
@@ -372,7 +391,9 @@ export async function POST(request) {
 
     if (process.env.IMAGE_SEARCH_MODEL_ENDPOINT) {
       for (const input of inputs) {
-        input.dataUrl = await mediaDataUrl(input.mediaPath).catch(() => null);
+        if (!input.dataUrl) {
+          input.dataUrl = await mediaDataUrl(input.mediaPath).catch(() => null);
+        }
       }
     }
     const vision = await queryVisionModel({ inputs, instructions: combinedInstructions, constraints });

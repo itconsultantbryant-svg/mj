@@ -7,6 +7,7 @@ import { Camera, Image as ImageIcon, Loader2, Package, Search, Store, X } from "
 import { useDebounce } from "@/hooks/use-debounce";
 import { resolveMediaUrl } from "@/lib/upload-url";
 import { getVisitorKey } from "@/lib/analytics/track-client";
+import { fileToSearchDataUrl } from "@/lib/image-search-client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -100,25 +101,17 @@ export function StorefrontSearchBar({ className, inputClassName, placeholder = "
 
     try {
       if (!vk) throw new Error("Your session is still starting. Please try again.");
-      const uploadForm = new FormData();
-      uploadForm.append("file", file);
-      if (q.trim()) uploadForm.append("instructions", q.trim());
-      const uploadRes = await fetch("/api/chat/upload", {
-        method: "POST",
-        headers: { "X-Visitor-Key": vk },
-        credentials: "same-origin",
-        body: uploadForm,
-      });
-      const uploadJson = await uploadRes.json();
-      if (!uploadJson.success) throw new Error(uploadJson.error || "Image upload failed");
+      // Downscale in the browser and send the photo directly. This avoids
+      // relying on a writable server filesystem (Vercel is read-only) and
+      // keeps the upload private to this request.
+      const dataUrl = await fileToSearchDataUrl(file);
 
       const searchRes = await fetch("/api/chat/image-search", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Visitor-Key": vk },
         credentials: "same-origin",
         body: JSON.stringify({
-          imageUrl: uploadJson.data.url,
-          imagePath: uploadJson.data.path,
+          dataUrl,
           instructions: q.trim(),
           visitorKey: vk,
           limit: 8,
