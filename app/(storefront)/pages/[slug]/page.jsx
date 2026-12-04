@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { SITE_NAME } from "@/lib/brand";
 import { getBuiltInLegalPage } from "@/lib/legal-pages";
+import { LegalPageView } from "@/components/storefront/legal-page-view";
 
 export const revalidate = 300;
 
@@ -40,18 +41,5 @@ export default async function CmsPage({ params }) {
     ? new Date(page.updatedAt).toLocaleDateString()
     : builtIn?.updatedAt;
 
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <header className="border-b border-primary/10 pb-6">
-        <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Last updated {updatedAt}
-        </p>
-      </header>
-      <div
-        className="prose prose-neutral mt-8 max-w-none"
-        dangerouslySetInnerHTML={{ __html: content }}
-      />
-    </div>
-  );
+  return <LegalPageView title={title} updatedAt={updatedAt} content={content} />;
 }
