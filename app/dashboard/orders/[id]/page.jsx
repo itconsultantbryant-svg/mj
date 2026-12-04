@@ -10,6 +10,7 @@ import { FileText } from "lucide-react";
 import { CancelOrderButton } from "@/components/customer/cancel-order-button";
 import { ConfirmDeliveryForm } from "@/components/customer/confirm-delivery-form";
 import { OrderLiveTracking } from "@/components/customer/order-live-tracking";
+import { OrderPaymentActions } from "@/components/customer/order-payment-actions";
 import { formatOrderStatus } from "@/lib/order-labels";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +96,17 @@ export default async function CustomerOrderDetailPage({ params }) {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {order.paymentStatus !== "paid" &&
+          order.paymentStatus !== "refunded" &&
+          order.orderStatus !== "cancelled" ? (
+            <OrderPaymentActions
+              orderId={order.id}
+              code={order.code}
+              total={order.total}
+              phone={shippingAddress.phone || null}
+            />
+          ) : null}
+
           <Card>
             <CardHeader className="border-b bg-muted/40 py-4">
               <CardTitle className="text-base">Items</CardTitle>

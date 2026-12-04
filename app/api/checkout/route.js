@@ -20,7 +20,8 @@ import { confirmWinlibOrder } from "@/lib/winlib-payments";
 import { VISITOR_COOKIE } from "@/lib/chat/visitor";
 import { recordPurchaseFromOrder, getOrderItemsForTracking } from "@/lib/chat/purchase";
 import { generateDeliveryOtp } from "@/lib/marketplace-statuses";
-import { recordOrderFinancials } from "@/lib/finance";
+import { recordOrderFinancials, recordSettledPayment } from "@/lib/finance";
+import { debitWallet } from "@/lib/wallet";
 
 export const dynamic = "force-dynamic";
 
@@ -225,6 +226,11 @@ export async function POST(request) {
           code = makeOrderCode();
         }
 
+        const isWallet = paymentMethod === "wallet";
+        if (isWallet && !customerId) {
+          throw new Error("WALLET_REQUIRES_LOGIN");
+        }
+
         const order = await tx.order.create({
           data: {
             code,
@@ -241,8 +247,8 @@ export async function POST(request) {
             couponCode,
             couponDiscount: discount > 0 ? discount : null,
             paymentMethod,
-            paymentStatus: paymentMethod === "stripe" || paymentMethod === "paypal" ? "pending" : "pending",
-            orderStatus: "pending",
+            paymentStatus: isWallet ? "paid" : "pending",
+            orderStatus: isWallet ? "accepted" : "pending",
             isPickup,
             pickupPointId: resolvedPickupPointId,
             deliveryCompanyId: resolvedDeliveryCompanyId,
@@ -254,14 +260,47 @@ export async function POST(request) {
           },
         });
 
-        await tx.orderStatusHistory.create({
-          data: {
-            orderId: order.id,
-            status: "pending",
-            comment: isPickup ? "Pickup order placed" : "Order placed",
-            createdBy: customerId || "guest",
-          },
-        });
+        if (isWallet) {
+          const reference = `WALLET-${order.code}`;
+          await debitWallet(tx, {
+            customerId,
+            amount: total,
+            description: `Payment for order ${order.code}`,
+            reference,
+          });
+          await tx.transaction.create({
+            data: {
+              orderId: order.id,
+              customerId,
+              type: "payment",
+              method: "wallet",
+              amount: total,
+              currency: "USD",
+              status: "completed",
+              reference,
+              meta: JSON.stringify({ provider: "wallet" }),
+            },
+          });
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: order.id,
+              status: "accepted",
+              comment: "Wallet payment confirmed",
+              createdBy: "wallet",
+            },
+          });
+        }
+
+        if (!isWallet) {
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: order.id,
+              status: "pending",
+              comment: isPickup ? "Pickup order placed" : "Order placed",
+              createdBy: customerId || "guest",
+            },
+          });
+        }
 
         await recordOrderFinancials(tx, {
           orderId: order.id,
@@ -271,6 +310,16 @@ export async function POST(request) {
           deliveryFeeOnArrival: Boolean(deliveryFeeOnArrival),
           deliveryFeeEstimate: deliveryFeeOnArrival ? 5.99 : null,
         });
+
+        if (isWallet) {
+          await recordSettledPayment(tx, {
+            orderId: order.id,
+            code: order.code,
+            total,
+            paymentMethod: "wallet",
+            reference: `WALLET-${order.code}`,
+          });
+        }
 
         for (const line of orderLines) {
           await tx.orderItem.create({
@@ -328,6 +377,7 @@ export async function POST(request) {
           discount,
           shippingCost,
           sellerIds,
+          walletPaid: isWallet,
         };
       });
 
@@ -599,6 +649,7 @@ export async function POST(request) {
         PICKUP_POINT_INVALID: "Selected pickup location is not available",
         DELIVERY_COMPANY_INVALID: "Selected delivery company is not available",
         INSUFFICIENT_WALLET: "Insufficient wallet balance",
+        "Insufficient wallet balance": "Insufficient wallet balance",
         WALLET_REQUIRES_LOGIN: "Sign in to use wallet payment",
       };
       return jsonError(map[msg] || "Could not complete checkout", [], 400);

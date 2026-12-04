@@ -6,6 +6,11 @@ import {
   findWinlibTransaction,
   winlibProviderForMethod,
 } from "@/lib/winlib-payments";
+import {
+  confirmWalletTopup,
+  failWalletTopup,
+  findWalletTopupTransaction,
+} from "@/lib/wallet";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +74,38 @@ export async function POST(request) {
 
   if (!reference && !externalId) {
     return jsonError("Missing payment reference", [], 422);
+  }
+
+  // Wallet top-ups are not attached to an order; reconcile them first.
+  const walletTopup = await findWalletTopupTransaction({
+    reference: reference ? String(reference) : null,
+    externalId: externalId ? String(externalId) : null,
+  });
+  if (walletTopup) {
+    try {
+      if (eventType === "collection.succeeded") {
+        const confirmed = await confirmWalletTopup({
+          reference: walletTopup.reference,
+          amountCents: data?.amount ?? null,
+          currency: data?.currency ?? null,
+          source: "winlib-webhook",
+          eventId: delivery,
+        });
+        if (!confirmed.ok) {
+          console.error("[winlib-webhook] wallet top-up confirmation failed", confirmed.error);
+          if (confirmed.error === "amount_mismatch" || confirmed.error === "currency_mismatch") {
+            return jsonSuccess({ received: true, ignored: true, reason: confirmed.error });
+          }
+          return jsonError("Wallet confirmation failed", [], 500);
+        }
+      } else if (eventType === "collection.failed") {
+        await failWalletTopup({ reference: walletTopup.reference });
+      }
+    } catch (error) {
+      console.error("[winlib-webhook] wallet top-up handler error", error);
+      return jsonError("Processing failed", [], 500);
+    }
+    return jsonSuccess({ received: true });
   }
 
   const found = await findWinlibTransaction({

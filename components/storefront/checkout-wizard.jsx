@@ -290,7 +290,7 @@ export function CheckoutWizard() {
   const [deliverySpeed, setDeliverySpeed] = useState(/** @type {"standard"|"express"} */ ("standard"));
   const [paymentMethod, setPaymentMethod] = useState(/** @type {"cod"|"bank"|"stripe"|"paypal"|"wallet"|"winlib_card"} */ ("cod"));
   const [paymentOptions, setPaymentOptions] = useState(
-    /** @type {{ id: string; displayName: string }[]} */ ([
+    /** @type {{ id: string; displayName: string; available?: boolean }[]} */ ([
       { id: "cod", displayName: "Cash on delivery" },
       { id: "bank", displayName: "Bank transfer" },
     ]),
@@ -387,9 +387,9 @@ export function CheckoutWizard() {
     fetch("/api/payment-methods")
       .then((r) => r.json())
       .then((j) => {
-        const methods = j?.data?.methods || [];
+        const methods = (j?.data?.methods || []).filter((m) => m.available !== false);
         if (methods.length > 0) {
-          setPaymentOptions(methods.map((m) => ({ id: m.id, displayName: m.displayName })));
+          setPaymentOptions(methods.map((m) => ({ id: m.id, displayName: m.displayName, available: m.available !== false })));
           setPaymentMethod((cur) => {
             if (methods.some((m) => m.id === cur)) return cur;
             return methods[0].id;
@@ -407,12 +407,30 @@ export function CheckoutWizard() {
     fetch("/api/customer/profile")
       .then((r) => r.json())
       .then((j) => {
-        if (j?.success && typeof j.data?.walletBalance === "number") {
+        if (!j?.success) return;
+        if (typeof j.data?.walletBalance === "number") {
           setWalletBalance(j.data.walletBalance);
+        }
+        if (j.data?.phone) {
+          setAddr((a) => (a.phone.trim() ? a : { ...a, phone: j.data.phone }));
         }
       })
       .catch(() => {});
   }, [isCustomer, status]);
+
+  const visiblePaymentOptions = useMemo(
+    () =>
+      paymentOptions.filter(
+        (m) => m.available !== false && (m.id !== "wallet" || isCustomer),
+      ),
+    [paymentOptions, isCustomer],
+  );
+
+  useEffect(() => {
+    if (!visiblePaymentOptions.some((m) => m.id === paymentMethod) && visiblePaymentOptions.length > 0) {
+      setPaymentMethod(/** @type {typeof paymentMethod} */ (visiblePaymentOptions[0].id));
+    }
+  }, [visiblePaymentOptions, paymentMethod]);
 
   if (cardSetup) {
     return <CardPreparing info={cardSetup} onReady={handleCardReady} />;
@@ -857,7 +875,7 @@ export function CheckoutWizard() {
                   <CardTitle className="text-base font-semibold">Payment method</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 p-6">
-                  {paymentOptions.map((m) => (
+                  {visiblePaymentOptions.map((m) => (
                     <label
                       key={m.id}
                       className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition hover:border-primary/40 ${
@@ -871,16 +889,39 @@ export function CheckoutWizard() {
                         checked={paymentMethod === m.id}
                         onChange={() => setPaymentMethod(/** @type {typeof paymentMethod} */ (m.id))}
                       />
-                      <span>
-                        <span className="font-medium">{m.displayName}</span>
+                      <span className="flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-2 font-medium">
+                          <span>{m.displayName}</span>
+                          {m.id === "wallet" && walletBalance != null ? (
+                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                              Balance: ${walletBalance.toFixed(2)}
+                            </span>
+                          ) : null}
+                        </span>
                         <span className="mt-0.5 block text-sm text-muted-foreground">
                           {PAYMENT_DESC[m.id] || "Secure payment via Market Junction."}
                         </span>
+                        {m.id === "wallet" ? (
+                          <span className="mt-1 block text-xs">
+                            <Link href="/dashboard/wallet" className="font-medium text-primary hover:underline">
+                              Add money to your wallet
+                            </Link>
+                          </span>
+                        ) : null}
                       </span>
                     </label>
                   ))}
                   {!process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY && paymentMethod === "stripe" ? (
                     <p className="text-xs text-amber-600">Stripe publishable key is not configured — choose another method or add NEXT_PUBLIC_STRIPE_PUBLIC_KEY.</p>
+                  ) : null}
+                  {paymentMethod === "wallet" && walletBalance != null && walletBalance < total ? (
+                    <p className="text-sm text-amber-600" role="status">
+                      Your wallet balance is ${walletBalance.toFixed(2)}, which is less than the ${total.toFixed(2)} order total.{" "}
+                      <Link href="/dashboard/wallet" className="font-medium text-primary hover:underline">
+                        Add money
+                      </Link>{" "}
+                      or choose another method.
+                    </p>
                   ) : null}
                 </CardContent>
               </Card>
