@@ -26,6 +26,7 @@ export function SellerRegisterForm() {
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState("form");
   const [notice, setNotice] = useState("");
+  const [devCode, setDevCode] = useState("");
 
   function setField(k, v) {
     setValues((s) => ({ ...s, [k]: v }));
@@ -46,6 +47,7 @@ export function SellerRegisterForm() {
         setSaving(false);
         return;
       }
+      setDevCode(json.data?.devCode || "");
       setNotice(
         json.data?.sent
           ? `We sent a verification code to ${json.data.identifier}.`
@@ -70,6 +72,7 @@ export function SellerRegisterForm() {
         <OtpVerifyForm
           identifier={values.identifier}
           role="seller"
+          initialDevCode={devCode}
           onIdentifierChange={(value) => setField("identifier", value)}
           onVerified={() => {
             router.push(

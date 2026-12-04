@@ -16,15 +16,23 @@ import { Label } from "@/components/ui/label";
  *   onVerified?: (data: any) => void;
  *   onIdentifierChange?: (value: string) => void;
  *   compact?: boolean;
+ *   initialDevCode?: string;
  * }} props
  */
-export function OtpVerifyForm({ identifier, role, onVerified, onIdentifierChange, compact = false }) {
+export function OtpVerifyForm({
+  identifier,
+  role,
+  onVerified,
+  onIdentifierChange,
+  compact = false,
+  initialDevCode = "",
+}) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [devCode, setDevCode] = useState("");
+  const [devCode, setDevCode] = useState(initialDevCode);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -73,8 +81,12 @@ export function OtpVerifyForm({ identifier, role, onVerified, onIdentifierChange
         setError(json.error || "Could not resend the code");
         return;
       }
-      setNotice("A new code has been sent.");
-      if (json.data?.devCode) setDevCode(json.data.devCode);
+      if (json.data?.devCode) {
+        setDevCode(json.data.devCode);
+        setNotice("A new test-mode code is shown below.");
+      } else {
+        setNotice("A new code has been sent.");
+      }
     } catch {
       setError("Could not resend the code. Try again shortly.");
     } finally {
@@ -125,9 +137,19 @@ export function OtpVerifyForm({ identifier, role, onVerified, onIdentifierChange
       </div>
 
       {devCode ? (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          Development code: <strong className="font-mono tracking-widest">{devCode}</strong>
-        </p>
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p>
+            Test mode — your verification code is{" "}
+            <strong className="font-mono text-sm tracking-[0.3em]">{devCode}</strong>
+          </p>
+          <button
+            type="button"
+            onClick={() => setCode(devCode)}
+            className="mt-1 font-semibold text-amber-900 underline underline-offset-2"
+          >
+            Use this code
+          </button>
+        </div>
       ) : null}
       {notice ? (
         <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800" role="status">

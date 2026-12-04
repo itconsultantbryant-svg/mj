@@ -216,10 +216,115 @@ function normalizeVisionCandidates(data) {
     .filter((candidate) => candidate.productId || candidate.slug);
 }
 
+/** Ask OpenAI vision to match the photos against the live catalog. */
+async function queryOpenAIVision({ inputs, instructions, constraints, catalog }) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return { used: false, candidates: [], groupSuggestions: [], error: null };
+
+  const model =
+    process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL || "gpt-4o-mini";
+
+  const images = inputs
+    .map((input) => input.dataUrl || input.imageUrl)
+    .filter((url) => typeof url === "string" && /^(data:image\/|https?:\/\/)/i.test(url))
+    .slice(0, 6);
+
+  if (!images.length) {
+    return { used: false, candidates: [], groupSuggestions: [], error: "no_image_payload" };
+  }
+
+  // Keep the prompt bounded while covering the most relevant catalog rows.
+  const catalogText = catalog
+    .slice(0, 220)
+    .map((product) => {
+      const tags = (product.tags || []).map((tag) => tag.name).filter(Boolean).join(", ");
+      return [
+        product.slug,
+        product.name,
+        product.category?.name || "",
+        product.brand?.name || "",
+        tags,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+    })
+    .join("\n");
+
+  const hint = [
+    constraints?.color ? `colour: ${constraints.color}` : "",
+    constraints?.size ? `size: ${constraints.size}` : "",
+    constraints?.device ? `device: ${constraints.device}` : "",
+    constraints?.subjectTerms?.length
+      ? `keywords: ${constraints.subjectTerms.join(", ")}`
+      : "",
+    instructions ? `customer notes: ${instructions}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+
+  const prompt = [
+    "You match customer photos to products in a live online store catalog.",
+    "Only use slugs that appear in the catalog list. Never invent products.",
+    "Compare shape, colour, material, visible text/logo, and category.",
+    "Confidence must reflect how certain the visual match is (0 to 1).",
+    "Return strict JSON with this shape:",
+    '{"candidates":[{"slug":"catalog-slug","confidence":0.0,"label":"short reason"}]}',
+    "Return at most 8 candidates. Return an empty array if nothing is close.",
+    hint ? `Customer constraints — ${hint}` : "",
+    "Catalog:",
+    catalogText,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const content = [
+    { type: "text", text: prompt },
+    ...images.map((url) => ({ type: "image_url", image_url: { url } })),
+  ];
+
+  try {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.1,
+        max_tokens: 700,
+        response_format: { type: "json_object" },
+        messages: [{ role: "user", content }],
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+
+    if (!response.ok) throw new Error(`openai returned ${response.status}`);
+    const payload = await response.json();
+    const text = payload?.choices?.[0]?.message?.content || "{}";
+    const data = JSON.parse(text);
+    return {
+      used: true,
+      candidates: normalizeVisionCandidates(data),
+      groupSuggestions: Array.isArray(data?.groups) ? data.groups : [],
+      error: null,
+    };
+  } catch (error) {
+    return {
+      used: false,
+      candidates: [],
+      groupSuggestions: [],
+      error: error instanceof Error ? error.message : "vision model unavailable",
+    };
+  }
+}
+
 /** Call an optional external visual-similarity service. */
-async function queryVisionModel({ inputs, instructions, constraints }) {
+async function queryVisionModel({ inputs, instructions, constraints, catalog }) {
   const endpoint = process.env.IMAGE_SEARCH_MODEL_ENDPOINT;
-  if (!endpoint) return { used: false, candidates: [], groupSuggestions: [], error: null };
+  if (!endpoint) {
+    return queryOpenAIVision({ inputs, instructions, constraints, catalog });
+  }
 
   const images = [];
   for (const [index, input] of inputs.entries()) {
@@ -389,23 +494,6 @@ export async function POST(request) {
       }
     }
 
-    if (process.env.IMAGE_SEARCH_MODEL_ENDPOINT) {
-      for (const input of inputs) {
-        if (!input.dataUrl) {
-          input.dataUrl = await mediaDataUrl(input.mediaPath).catch(() => null);
-        }
-      }
-    }
-    const vision = await queryVisionModel({ inputs, instructions: combinedInstructions, constraints });
-    const groups = buildGroups(inputs, vision, constraints);
-
-    const candidatesByProduct = new Map();
-    const candidatesBySlug = new Map();
-    for (const candidate of vision.candidates) {
-      if (candidate.productId) candidatesByProduct.set(candidate.productId, candidate);
-      if (candidate.slug) candidatesBySlug.set(candidate.slug, candidate);
-    }
-
     const products = await prisma.product.findMany({
       where: {
         isActive: true,
@@ -424,6 +512,28 @@ export async function POST(request) {
       orderBy: [{ totalSold: "desc" }, { createdAt: "desc" }],
       take: 400,
     });
+
+    if (process.env.IMAGE_SEARCH_MODEL_ENDPOINT || process.env.OPENAI_API_KEY) {
+      for (const input of inputs) {
+        if (!input.dataUrl) {
+          input.dataUrl = await mediaDataUrl(input.mediaPath).catch(() => null);
+        }
+      }
+    }
+    const vision = await queryVisionModel({
+      inputs,
+      instructions: combinedInstructions,
+      constraints,
+      catalog: products,
+    });
+    const groups = buildGroups(inputs, vision, constraints);
+
+    const candidatesByProduct = new Map();
+    const candidatesBySlug = new Map();
+    for (const candidate of vision.candidates) {
+      if (candidate.productId) candidatesByProduct.set(candidate.productId, candidate);
+      if (candidate.slug) candidatesBySlug.set(candidate.slug, candidate);
+    }
 
     const scored = products.map((product) => {
       const haystack = buildHaystack(product);
@@ -649,7 +759,9 @@ export async function POST(request) {
       },
       exchangeRate: rateInfo,
       hasVision: vision.used,
-      visionConfigured: Boolean(process.env.IMAGE_SEARCH_MODEL_ENDPOINT),
+      visionConfigured: Boolean(
+        process.env.IMAGE_SEARCH_MODEL_ENDPOINT || process.env.OPENAI_API_KEY,
+      ),
       results,
       soldOut: soldOutResults,
       alternatives: alternativeResults,

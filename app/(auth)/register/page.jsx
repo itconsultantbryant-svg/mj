@@ -20,6 +20,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [devCode, setDevCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState("form");
 
@@ -41,6 +42,7 @@ export default function RegisterPage() {
       setError(json.error || "Registration failed");
       return;
     }
+    setDevCode(json.data?.devCode || "");
     setNotice(
       json.data?.sent
         ? `We sent a verification code to ${json.data.identifier}.`
@@ -64,6 +66,7 @@ export default function RegisterPage() {
               <OtpVerifyForm
                 identifier={identifier}
                 role="customer"
+                initialDevCode={devCode}
                 onIdentifierChange={setIdentifier}
                 onVerified={() => {
                   router.push(
