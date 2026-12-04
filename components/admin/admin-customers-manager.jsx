@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Pencil, RefreshCw, Search, Trash2, UserRound, X } from "lucide-react";
+import { Loader2, Pencil, RefreshCw, Search, ShieldCheck, ShieldOff, Trash2, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,6 +98,28 @@ export function AdminCustomersManager() {
       toast.error(error.message || "Could not reset password");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function toggleVerified(customer) {
+    const next = !customer.emailVerifiedAt;
+    if (
+      !next &&
+      !window.confirm(`Remove verification from ${customer.name}? They will not be able to sign in until verified again.`)
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/admin/customers/${customer.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ emailVerified: next }),
+    });
+    const json = await res.json();
+    if (json.success) {
+      toast.success(next ? "Customer verified" : "Verification removed");
+      load(q);
+    } else {
+      toast.error(json.error || "Could not update verification");
     }
   }
 
@@ -204,6 +226,19 @@ export function AdminCustomersManager() {
                         <div className="flex justify-end gap-1">
                           <Button size="sm" variant="ghost" onClick={() => setEditing({ ...customer })} aria-label="Edit">
                             <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => toggleVerified(customer)}
+                            aria-label={customer.emailVerifiedAt ? "Remove verification" : "Verify customer"}
+                            title={customer.emailVerifiedAt ? "Remove verification" : "Verify customer manually"}
+                          >
+                            {customer.emailVerifiedAt ? (
+                              <ShieldOff className="h-4 w-4 text-muted-foreground" />
+                            ) : (
+                              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                            )}
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => setResetFor(customer)} aria-label="Reset password">
                             <RefreshCw className="h-4 w-4" />

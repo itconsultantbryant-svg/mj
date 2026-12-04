@@ -11,6 +11,8 @@ const patchSchema = z.object({
   email: z.string().email().optional(),
   phone: z.string().max(60).optional().nullable(),
   isActive: z.boolean().optional(),
+  // Manual verification fallback for when email/SMS delivery is unavailable.
+  emailVerified: z.boolean().optional(),
 });
 
 export async function GET(_request, { params }) {
@@ -49,8 +51,18 @@ export async function PATCH(request, { params }) {
         ...(parsed.data.email !== undefined ? { email: parsed.data.email.toLowerCase().trim() } : {}),
         ...(parsed.data.phone !== undefined ? { phone: parsed.data.phone?.trim() || null } : {}),
         ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}),
+        ...(parsed.data.emailVerified !== undefined
+          ? { emailVerifiedAt: parsed.data.emailVerified ? new Date() : null }
+          : {}),
       },
-      select: { id: true, name: true, email: true, phone: true, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        isActive: true,
+        emailVerifiedAt: true,
+      },
     });
     await logActivity({
       adminId: gate.session.user.id,
