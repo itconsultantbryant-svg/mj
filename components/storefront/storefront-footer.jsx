@@ -23,7 +23,7 @@ const portalLinks = [
 
 const legalLinks = [
   { href: "/pages/privacy", label: "Privacy policy" },
-  { href: "/pages/terms", label: "Terms of service" },
+  { href: "/pages/terms", label: "Terms and conditions" },
   { href: "/blog", label: "Blog" },
 ];
 

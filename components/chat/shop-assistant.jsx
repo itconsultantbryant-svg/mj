@@ -1305,6 +1305,8 @@ export function ShopAssistant() {
     "Recommend products for me",
     "How do I track my order?",
     "Checkout my cart",
+    "How do I add money to my wallet?",
+    "What payment methods work?",
     "Contact support",
     "Show popular products",
   ];
