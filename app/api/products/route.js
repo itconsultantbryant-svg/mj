@@ -7,6 +7,7 @@ import { requireSessionRoles } from "@/lib/api-auth";
 import { productCreateBodySchema } from "@/lib/validators/product";
 import { syncProductVariants, sumVariantStock } from "@/lib/product-variants";
 import { normalizeMediaFields } from "@/lib/upload-url";
+import { getSellerAccess, sellerPublishBlockReason } from "@/lib/seller-access";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,14 @@ export async function POST(request) {
     if (media.images !== undefined) data.images = media.images;
 
     if (gate.role === "seller") {
+      const seller = await prisma.seller.findUnique({
+        where: { id: gate.session.user.id },
+        select: { verificationStatus: true, isShopActive: true, onboardingSubmittedAt: true },
+      });
+      const blockReason = sellerPublishBlockReason(getSellerAccess(seller));
+      if (blockReason) {
+        return jsonError(blockReason, [], 403);
+      }
       data.sellerId = gate.session.user.id;
     } else if (!data.sellerId) {
       return jsonError("Seller is required", [], 422);

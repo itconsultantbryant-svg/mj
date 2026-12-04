@@ -1,9 +1,8 @@
-import { AdminCustomersList } from "@/components/admin/admin-customers-list";
+import { AdminCustomersManager } from "@/components/admin/admin-customers-manager";
 
 export const dynamic = "force-dynamic";
-
 export const metadata = { title: "Customers" };
 
 export default function AdminCustomersPage() {
-  return <AdminCustomersList />;
+  return <AdminCustomersManager />;
 }

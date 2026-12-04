@@ -6,6 +6,7 @@ import { productCreateBodySchema, productUpdateBodySchema } from "@/lib/validato
 import { fireBackInStockAlerts } from "@/lib/stock-alerts";
 import { syncProductVariants, sumVariantStock } from "@/lib/product-variants";
 import { normalizeMediaFields } from "@/lib/upload-url";
+import { getSellerAccess, sellerPublishBlockReason } from "@/lib/seller-access";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +62,14 @@ export async function PUT(request, { params }) {
 
     if (gate.role === "seller" && existing.sellerId !== gate.session.user.id) {
       return jsonError("Forbidden", [], 403);
+    }
+    if (gate.role === "seller") {
+      const seller = await prisma.seller.findUnique({
+        where: { id: gate.session.user.id },
+        select: { verificationStatus: true, isShopActive: true, onboardingSubmittedAt: true },
+      });
+      const blockReason = sellerPublishBlockReason(getSellerAccess(seller));
+      if (blockReason) return jsonError(blockReason, [], 403);
     }
 
     const body = await request.json();
@@ -198,6 +207,14 @@ export async function DELETE(_request, { params }) {
 
     if (gate.role === "seller" && existing.sellerId !== gate.session.user.id) {
       return jsonError("Forbidden", [], 403);
+    }
+    if (gate.role === "seller") {
+      const seller = await prisma.seller.findUnique({
+        where: { id: gate.session.user.id },
+        select: { verificationStatus: true, isShopActive: true, onboardingSubmittedAt: true },
+      });
+      const blockReason = sellerPublishBlockReason(getSellerAccess(seller));
+      if (blockReason) return jsonError(blockReason, [], 403);
     }
 
     await prisma.product.update({

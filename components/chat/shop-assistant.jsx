@@ -29,6 +29,8 @@ import {
   MapPin,
   ExternalLink,
   FileText,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,6 +63,8 @@ export function ShopAssistant() {
   const cartCount = useCartStore((s) => s.items.reduce((acc, i) => acc + i.quantity, 0));
 
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [returningVisitor, setReturningVisitor] = useState(false);
   const [messages, setMessages] = useState(/** @type {ChatMsg[]} */ ([]));
   const [input, setInput] = useState("");
   const [imageInstructions, setImageInstructions] = useState("");
@@ -172,8 +176,13 @@ export function ShopAssistant() {
       const json = await res.json();
       if (json.success) {
         setMessages([{ role: "assistant", content: json.data.greeting }]);
-        if (json.data.recommendations?.length) {
+        const returning = Boolean(json.data.returning);
+        setReturningVisitor(returning);
+        // Only returning shoppers with real browsing history get product cards.
+        if (returning && json.data.recommendations?.length) {
           setRecommendations(json.data.recommendations);
+        } else {
+          setRecommendations([]);
         }
         setWelcomeLoaded(true);
       }
@@ -417,9 +426,12 @@ export function ShopAssistant() {
         ...m,
         { role: "assistant", content: json.data.content, intent: json.data.intent },
       ]);
-      if (json.data.recommendations?.length) {
+      if (json.data.recommendations?.length && (json.data.returning || json.data.intent === "recommend")) {
         setRecommendations(json.data.recommendations);
+      } else if (json.data.returning === false) {
+        setRecommendations([]);
       }
+      if (typeof json.data.returning === "boolean") setReturningVisitor(json.data.returning);
       if (json.data.intent === "track_order" || json.data.intent === "checkout") {
         setTrackError("");
       }
@@ -792,9 +804,12 @@ export function ShopAssistant() {
         ...m,
         { role: "assistant", content: json.data.content, intent: json.data.intent },
       ]);
-      if (json.data.recommendations?.length) {
+      if (json.data.recommendations?.length && (json.data.returning || json.data.intent === "recommend")) {
         setRecommendations(json.data.recommendations);
+      } else if (json.data.returning === false) {
+        setRecommendations([]);
       }
+      if (typeof json.data.returning === "boolean") setReturningVisitor(json.data.returning);
       if (callActiveRef.current) speakTextRef.current(json.data.content);
     } catch {
       setMessages((m) => [
@@ -869,16 +884,32 @@ export function ShopAssistant() {
     if (!SpeechRecognition) return;
 
     const recognition = new SpeechRecognition();
-    recognition.lang = "en-LR";
+    // en-US is supported by every Chromium speech backend and handles
+    // Liberian English accents far more reliably than a region-specific
+    // locale that browsers may not ship.
+    recognition.lang = "en-US";
     recognition.continuous = true;
-    recognition.interimResults = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
 
     recognition.onresult = (event) => {
       if (callMutedRef.current) return;
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const result = event.results[i];
         if (!result.isFinal) continue;
-        const spoken = String(result[0]?.transcript || "").trim();
+        // Prefer the highest-confidence alternative; this helps with
+        // Liberian English pronunciation and background noise.
+        let best = "";
+        let bestConfidence = -1;
+        for (let alt = 0; alt < result.length; alt += 1) {
+          const candidate = result[alt];
+          const confidence = Number(candidate?.confidence ?? 0);
+          if (confidence > bestConfidence) {
+            bestConfidence = confidence;
+            best = String(candidate?.transcript || "").trim();
+          }
+        }
+        const spoken = best;
         if (!spoken) continue;
         if (containsSensitiveCredential(spoken)) {
           setMessages((m) => [...m, { role: "assistant", content: CREDENTIAL_SAFETY_MESSAGE }]);
@@ -895,6 +926,15 @@ export function ShopAssistant() {
           { role: "assistant", content: "Microphone permission is needed for the live call. You can still type or send a voice note." },
         ]);
         endCall();
+      } else if (event.error === "no-speech" || event.error === "aborted") {
+        // Normal while the user pauses; onend restarts recognition.
+      } else if (event.error === "language-not-supported") {
+        try {
+          recognition.lang = "en-US";
+          recognition.start();
+        } catch {
+          /* onend will retry */
+        }
       }
     };
 
@@ -1273,7 +1313,10 @@ export function ShopAssistant() {
 
       <div
         className={cn(
-          "fixed bottom-6 right-6 z-50 flex w-[min(100vw-1.5rem,24rem)] flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xl ring-1 ring-black/5 transition duration-300 sm:w-96",
+          "fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xl ring-1 ring-black/5 transition-all duration-300",
+          expanded
+            ? "h-[min(88vh,46rem)] w-[min(100vw-1.5rem,54rem)]"
+            : "w-[min(100vw-1.5rem,24rem)] sm:w-96",
           open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
         )}
         role="dialog"
@@ -1289,6 +1332,17 @@ export function ShopAssistant() {
             </div>
           </div>
           <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-primary-foreground hover:bg-white/15"
+              onClick={() => setExpanded((value) => !value)}
+              aria-label={expanded ? "Minimize chat" : "Expand chat"}
+              aria-pressed={expanded}
+            >
+              {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -1442,7 +1496,13 @@ export function ShopAssistant() {
           </div>
         )}
 
-        <div ref={listRef} className="flex max-h-[min(50vh,22rem)] flex-1 flex-col gap-3 overflow-y-auto p-4">
+        <div
+          ref={listRef}
+          className={cn(
+            "flex flex-1 flex-col gap-3 overflow-y-auto p-4",
+            expanded ? "max-h-none" : "max-h-[min(50vh,22rem)]"
+          )}
+        >
           {messages.map((msg, i) => (
             <div
               key={i}

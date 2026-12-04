@@ -31,7 +31,12 @@ export default async function sitemap() {
       select: { slug: true, updatedAt: true },
       take: 200,
     }),
-  ]);
+  ]).catch((error) => {
+    // A database hiccup should never fail the whole production build. The
+    // sitemap still ships the static routes and is regenerated hourly.
+    console.warn("[sitemap] catalog lookup failed; serving static routes only", error?.message);
+    return [[], [], [], [], []];
+  });
 
   const now = new Date();
   const staticUrls = [

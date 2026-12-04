@@ -1,29 +1,46 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
-import { Button } from "@/components/ui/button";
-import { BrandLogo } from "@/components/brand/brand-logo";
+import {
+  BarChart3,
+  Bot,
+  FileBarChart,
+  Images,
+  LayoutDashboard,
+  LineChart,
+  Newspaper,
+  Package,
+  Plug,
+  RefreshCw,
+  Settings,
+  ShoppingCart,
+  Store,
+  Tags,
+  TicketPercent,
+  Truck,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { PortalShell } from "@/components/shared/portal-shell";
 
 const links = [
-  { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin/products", label: "Products" },
-  { href: "/admin/orders", label: "Orders" },
-  { href: "/admin/sellers", label: "Sellers" },
-  { href: "/admin/delivery-companies", label: "Delivery" },
-  { href: "/admin/customers", label: "Customers" },
-  { href: "/admin/categories", label: "Categories" },
-  { href: "/admin/homepage-banners", label: "Homepage banners" },
-  { href: "/admin/blog/posts", label: "Blog" },
-  { href: "/admin/marketing/coupons", label: "Marketing" },
-  { href: "/admin/reports", label: "Reports" },
-  { href: "/admin/finance", label: "Finance" },
-  { href: "/admin/analytics", label: "Shop analytics" },
-  { href: "/admin/settings/general", label: "Settings" },
-  { href: "/admin/settings/exchange-rates", label: "Rates & audit" },
-  { href: "/admin/assistant", label: "Assistant ops" },
-  { href: "/admin/integrations", label: "Integrations" },
+  { href: "/admin/dashboard", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/admin/products", label: "Products", Icon: Package },
+  { href: "/admin/orders", label: "Orders", Icon: ShoppingCart },
+  { href: "/admin/sellers", label: "Sellers", Icon: Store },
+  { href: "/admin/delivery-companies", label: "Delivery", Icon: Truck },
+  { href: "/admin/customers", label: "Customers", Icon: Users },
+  { href: "/admin/categories", label: "Categories", Icon: Tags },
+  { href: "/admin/homepage-banners", label: "Homepage banners", Icon: Images },
+  { href: "/admin/blog/posts", label: "Blog", Icon: Newspaper, base: "/admin/blog" },
+  { href: "/admin/marketing/coupons", label: "Marketing", Icon: TicketPercent, base: "/admin/marketing" },
+  { href: "/admin/reports", label: "Reports", Icon: FileBarChart },
+  { href: "/admin/finance", label: "Finance", Icon: Wallet },
+  { href: "/admin/analytics", label: "Shop analytics", Icon: LineChart },
+  { href: "/admin/settings/general", label: "Settings", Icon: Settings, base: "/admin/settings" },
+  { href: "/admin/settings/exchange-rates", label: "Rates & audit", Icon: RefreshCw },
+  { href: "/admin/assistant", label: "Assistant ops", Icon: Bot },
+  { href: "/admin/integrations", label: "Integrations", Icon: Plug },
 ];
 
 export function AdminShell({ children }) {
@@ -33,39 +50,19 @@ export function AdminShell({ children }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-muted/20">
-      <aside className="hidden w-60 shrink-0 border-r border-primary/10 bg-card md:block">
-        <div className="flex h-20 flex-col justify-center border-b border-primary/10 px-4 py-3">
-          <BrandLogo href="/admin/dashboard" size="sm" />
-          <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">Admin</span>
-        </div>
-        <nav className="space-y-1 p-3">
-          {links.map((l) => {
-            const base = l.href.split("/").slice(0, 3).join("/");
-            const isActive = pathname === l.href || pathname.startsWith(`${base}/`);
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={`block rounded-md border-l-2 px-3 py-2 text-sm hover:bg-muted ${
-                  isActive ? "border-accent bg-primary/10 font-medium text-primary" : "border-transparent"
-                }`}
-              >
-                {l.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-primary/10 bg-card px-4">
-          <BrandLogo href="/admin/dashboard" size="sm" className="md:hidden" />
-          <Button variant="outline" size="sm" type="button" onClick={() => signOut({ callbackUrl: "/" })}>
-            Sign out
-          </Button>
-        </header>
-        <div className="flex-1 p-4 md:p-6">{children}</div>
-      </div>
-    </div>
+    <PortalShell
+      portalLabel="Admin console"
+      homeHref="/admin/dashboard"
+      links={links}
+      headerNote="Market Junction operations"
+      headerActions={
+        <span className="hidden items-center gap-1.5 rounded-full bg-primary/5 px-3 py-1 text-xs font-medium text-primary sm:inline-flex">
+          <BarChart3 className="h-3.5 w-3.5" aria-hidden />
+          Live marketplace
+        </span>
+      }
+    >
+      {children}
+    </PortalShell>
   );
 }

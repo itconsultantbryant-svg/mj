@@ -52,6 +52,14 @@ model Seller {
   shopCounty           String?
   verificationStatus   String    @default("pending")
   rejectionReason      String?
+  accountVerifiedAt    DateTime?
+  businessDetails      String?
+  businessAddress      String?
+  businessCategories   String?
+  termsAcceptedAt      DateTime?
+  commissionPolicyAcceptedAt DateTime?
+  paymentPolicyAcceptedAt    DateTime?
+  onboardingSubmittedAt DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   products             Product[]
@@ -87,6 +95,20 @@ model Customer {
   interactions    UserInteraction[]
   chatSessions      ChatSession[]
   pushSubscriptions PushSubscription[]
+}
+
+model OtpCode {
+  id         String   @id @default(cuid())
+  identifier String
+  role       String
+  codeHash   String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  attempts   Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([identifier, role])
+  @@index([expiresAt])
 }
 
 model PushSubscription {
@@ -453,7 +475,25 @@ model DeliveryCompany {
   updatedAt          DateTime             @updatedAt
   riders             DeliveryRider[]
   assignments        DeliveryAssignment[]
+  coverage           DeliveryCoverage[]
   orders             Order[]
+}
+
+model DeliveryCoverage {
+  id          String          @id @default(cuid())
+  companyId   String
+  company     DeliveryCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  county      String
+  city        String?
+  area        String?
+  fee         Float           @default(0)
+  expressFee  Float?
+  etaDays     Int             @default(1)
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([companyId])
 }
 
 model DeliveryRider {

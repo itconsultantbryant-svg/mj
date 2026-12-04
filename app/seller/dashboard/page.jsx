@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { sellerOrdersWhere, summarizeSellerLines } from "@/lib/seller-orders";
+import { getSellerAccess } from "@/lib/seller-access";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default async function SellerDashboardPage() {
   since.setDate(since.getDate() - 30);
 
   const [
+    seller,
     orderCount,
     openOrdersCount,
     activeProductCount,
@@ -29,6 +31,15 @@ export default async function SellerDashboardPage() {
     earningsAgg,
     recentOrders,
   ] = await Promise.all([
+    prisma.seller.findUnique({
+      where: { id: sellerId },
+      select: {
+        verificationStatus: true,
+        isShopActive: true,
+        onboardingSubmittedAt: true,
+        rejectionReason: true,
+      },
+    }),
     prisma.order.count({ where: sellerOrdersWhere(sellerId) }),
     prisma.order.count({
       where: {
@@ -61,6 +72,7 @@ export default async function SellerDashboardPage() {
   ]);
 
   const monthEarning = earningsAgg._sum.sellerEarning ?? 0;
+  const access = getSellerAccess(seller);
 
   return (
     <div className="space-y-8">
@@ -73,11 +85,58 @@ export default async function SellerDashboardPage() {
           <Button asChild variant="outline" size="sm">
             <Link href="/seller/orders">All orders</Link>
           </Button>
-          <Button asChild size="sm">
-            <Link href="/seller/products/new">Add product</Link>
-          </Button>
+          {access.approved ? (
+            <Button asChild size="sm">
+              <Link href="/seller/products/new">Add product</Link>
+            </Button>
+          ) : (
+            <Button asChild size="sm">
+              <Link href="/seller/onboarding">Complete seller setup</Link>
+            </Button>
+          )}
         </div>
       </div>
+
+      {!access.approved ? (
+        <div
+          className={
+            access.rejected
+              ? "rounded-2xl border border-destructive/25 bg-destructive/5 p-5"
+              : "rounded-2xl border border-amber-300/60 bg-amber-50 p-5"
+          }
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-2xl">
+              <p className="flex items-center gap-2 font-semibold">
+                <Badge
+                  variant="outline"
+                  className={access.rejected ? "border-destructive/40 capitalize text-destructive" : "capitalize"}
+                >
+                  {access.status}
+                </Badge>
+                {access.rejected
+                  ? "Your shop application was declined"
+                  : access.onboardingSubmitted
+                    ? "Your shop is under review"
+                    : "Finish setting up your shop"}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {access.rejected
+                  ? seller?.rejectionReason ||
+                    "Update your business details and resubmit your shop for admin review."
+                  : access.onboardingSubmitted
+                    ? "Product uploads unlock automatically as soon as an admin approves your business details."
+                    : "Add your business details, address, categories, and accept the marketplace policies. An admin reviews your shop before products can go live."}
+              </p>
+            </div>
+            <Button asChild size="sm">
+              <Link href="/seller/onboarding">
+                {access.rejected || access.onboardingSubmitted ? "Review business details" : "Start seller setup"}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>

@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OtpVerifyForm } from "@/components/auth/otp-verify-form";
 
 export function SellerRegisterForm() {
   const router = useRouter();
   const [values, setValues] = useState({
     name: "",
-    email: "",
+    identifier: "",
     password: "",
     phone: "",
     shopName: "",
@@ -23,6 +24,8 @@ export function SellerRegisterForm() {
     businessLicense: "",
   });
   const [saving, setSaving] = useState(false);
+  const [step, setStep] = useState("form");
+  const [notice, setNotice] = useState("");
 
   function setField(k, v) {
     setValues((s) => ({ ...s, [k]: v }));
@@ -43,12 +46,46 @@ export function SellerRegisterForm() {
         setSaving(false);
         return;
       }
-      toast.success("Registration submitted — Market Junction will verify your store");
-      router.push("/seller/login?pending=1");
+      setNotice(
+        json.data?.sent
+          ? `We sent a verification code to ${json.data.identifier}.`
+          : "Enter the verification code to activate your seller account.",
+      );
+      setStep("otp");
     } catch {
       toast.error("Network error");
     }
     setSaving(false);
+  }
+
+  if (step === "otp") {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-primary">
+            <ShieldCheck className="h-4 w-4" aria-hidden /> Verify your seller account
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{notice}</p>
+        </div>
+        <OtpVerifyForm
+          identifier={values.identifier}
+          role="seller"
+          onIdentifierChange={(value) => setField("identifier", value)}
+          onVerified={() => {
+            router.push(
+              `/login?role=seller&verified=1&identifier=${encodeURIComponent(values.identifier)}`,
+            );
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => setStep("form")}
+          className="w-full text-center text-sm text-muted-foreground hover:text-foreground hover:underline"
+        >
+          Edit registration details
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -59,20 +96,24 @@ export function SellerRegisterForm() {
           <Input id="name" required value={values.name} onChange={(e) => setField("name", e.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="phone">Phone</Label>
+          <Label htmlFor="phone">Contact phone (optional)</Label>
           <Input id="phone" value={values.phone} onChange={(e) => setField("phone", e.target.value)} />
         </div>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="identifier">Email or phone number</Label>
         <Input
-          id="email"
-          type="email"
-          autoComplete="email"
+          id="identifier"
+          type="text"
+          autoComplete="username"
+          placeholder="you@example.com or +231 77 000 0000"
           required
-          value={values.email}
-          onChange={(e) => setField("email", e.target.value)}
+          value={values.identifier}
+          onChange={(e) => setField("identifier", e.target.value)}
         />
+        <p className="text-xs text-muted-foreground">
+          This becomes your seller login. You can use either an email or a phone number.
+        </p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">Password</Label>

@@ -89,6 +89,8 @@ export async function POST(request) {
       sessionId: chatSession.id,
       content: reply.content,
       recommendations: reply.recommendations,
+      matches: reply.matches,
+      returning: reply.returning,
       intent: reply.intent,
       source: reply.source,
     });

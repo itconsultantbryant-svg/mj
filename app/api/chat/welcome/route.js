@@ -27,22 +27,21 @@ export async function GET(request) {
       customerEmail: session?.user?.email ?? null,
     });
 
-    const returning =
-      ctx.user.behaviorSummary.includes("tracked actions") &&
-      !ctx.user.behaviorSummary.includes("New visitor");
+    const returning = Boolean(ctx.user.hasBrowsingHistory);
 
     const firstName = customerName ? customerName.split(" ")[0] : null;
     let greeting = `Hi${firstName ? ` ${firstName}` : ""}! I'm your ${SITE_NAME} assistant.`;
     if (returning) {
-      greeting += " Welcome back — I picked suggestions based on what you've browsed before.";
+      greeting += " Welcome back — I can suggest items based on what you've browsed before.";
     } else {
-      greeting += " Ask about products, orders, sellers, or how to use the shop.";
+      greeting += " Tell me what you're looking for and I'll search the live catalog, or ask me about orders and how to use the shop.";
     }
 
     return jsonSuccess({
       greeting,
       returning,
-      recommendations: ctx.recommendations,
+      // New visitors get no product suggestions until they browse or search.
+      recommendations: returning ? ctx.recommendations : [],
       behaviorSummary: ctx.user.behaviorSummary,
     });
   } catch (e) {

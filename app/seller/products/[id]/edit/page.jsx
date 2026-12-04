@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ProductEditorForm } from "@/components/product/product-editor-form";
 import { defaultProductFormValues } from "@/lib/product-form-defaults";
+import { getSellerAccess } from "@/lib/seller-access";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,12 @@ export default async function SellerEditProductPage({ params }) {
   const session = await auth();
   const sellerId = session?.user?.id;
   if (!sellerId) redirect("/seller/login");
+
+  const seller = await prisma.seller.findUnique({
+    where: { id: sellerId },
+    select: { verificationStatus: true, isShopActive: true, onboardingSubmittedAt: true },
+  });
+  if (!getSellerAccess(seller).approved) redirect("/seller/onboarding");
 
   const id = params.id;
 

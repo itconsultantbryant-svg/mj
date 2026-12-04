@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { getAuthSecret, isProductionEnv } from "@/lib/auth-secret";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 export async function middleware(req) {
   const { pathname } = req.nextUrl;
+  // Match the cookie name NextAuth actually issued for this request instead
+  // of assuming every production host is HTTPS (Vercel is, self-hosting may
+  // not be). This prevents valid sessions from being ignored by middleware.
+  const forwardedProto = req.headers.get("x-forwarded-proto");
+  const secureCookie = forwardedProto
+    ? forwardedProto.split(",")[0].trim() === "https"
+    : req.nextUrl.protocol === "https:";
   const token = await getToken({
     req,
     secret: getAuthSecret(),
-    secureCookie: isProductionEnv(),
+    secureCookie,
   });
   const role = token?.role;
 
