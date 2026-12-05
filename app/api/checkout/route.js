@@ -59,6 +59,14 @@ async function computeCouponDiscount(tx, subtotal, code) {
 export async function POST(request) {
   try {
     const session = await auth();
+
+    // Checkout is account-only. The page also redirects guests to sign in, but
+    // this guard protects direct API calls before any body work is done.
+    if (session?.user?.role !== "customer" || !session.user.id) {
+      return jsonError("Sign in to your account before checkout", [], 401);
+    }
+    const customerId = session.user.id;
+
     const body = await request.json();
     const parsed = checkoutBodySchema.safeParse(body);
     if (!parsed.success) {
@@ -78,13 +86,6 @@ export async function POST(request) {
       deliveryFeeOnArrival,
     } = parsed.data;
     const isPickup = deliveryType === "pickup";
-
-    // Checkout is account-only. The page also redirects guests to sign in, but
-    // this guard protects direct API calls.
-    if (session?.user?.role !== "customer" || !session.user.id) {
-      return jsonError("Sign in to your account before checkout", [], 401);
-    }
-    const customerId = session.user.id;
 
     if (paymentMethod === "paypal" && !isPayPalConfigured()) {
       return jsonError("PayPal is not configured on this store", [], 503);
