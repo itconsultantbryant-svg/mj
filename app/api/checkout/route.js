@@ -16,7 +16,7 @@ import {
   normalizeWinlibCollection,
   waitForWinlibCollection,
 } from "@/lib/winlib";
-import { confirmWinlibOrder } from "@/lib/winlib-payments";
+import { confirmWinlibOrder, failWinlibOrder } from "@/lib/winlib-payments";
 import { VISITOR_COOKIE } from "@/lib/chat/visitor";
 import { recordPurchaseFromOrder, getOrderItemsForTracking } from "@/lib/chat/purchase";
 import { generateDeliveryOtp } from "@/lib/marketplace-statuses";
@@ -68,10 +68,9 @@ export async function POST(request) {
     const {
       paymentMethod,
       shippingAddress,
+      paymentPhone,
       items,
       coupon,
-      guestEmail,
-      guestName,
       deliveryType,
       pickupPointId,
       deliveryCompanyId,
@@ -80,18 +79,12 @@ export async function POST(request) {
     } = parsed.data;
     const isPickup = deliveryType === "pickup";
 
-    const isCustomer = session?.user?.role === "customer";
-    const customerId = isCustomer ? session.user.id : null;
-
-    if (!customerId) {
-      if (!guestEmail || !guestName) {
-        return jsonError("Guest checkout requires name and email", [], 422);
-      }
+    // Checkout is account-only. The page also redirects guests to sign in, but
+    // this guard protects direct API calls.
+    if (session?.user?.role !== "customer" || !session.user.id) {
+      return jsonError("Sign in to your account before checkout", [], 401);
     }
-
-    if (paymentMethod === "wallet" && !customerId) {
-      return jsonError("Sign in to pay with your wallet", [], 422);
-    }
+    const customerId = session.user.id;
 
     if (paymentMethod === "paypal" && !isPayPalConfigured()) {
       return jsonError("PayPal is not configured on this store", [], 503);
@@ -235,8 +228,8 @@ export async function POST(request) {
           data: {
             code,
             customerId,
-            guestEmail: customerId ? null : guestEmail,
-            guestName: customerId ? null : guestName,
+            guestEmail: null,
+            guestName: null,
             shippingAddress: JSON.stringify(addressPayload),
             billingAddress: null,
             subtotal: merchandise,
@@ -297,7 +290,7 @@ export async function POST(request) {
               orderId: order.id,
               status: "pending",
               comment: isPickup ? "Pickup order placed" : "Order placed",
-              createdBy: customerId || "guest",
+              createdBy: customerId,
             },
           });
         }
@@ -395,35 +388,26 @@ export async function POST(request) {
             formatOrderSms(result.order.code, "New order on your store. Open seller dashboard."),
           );
         }
-        if (customerId) {
-          const pinNote = result.order.deliveryOtp
-            ? ` Delivery PIN: ${result.order.deliveryOtp}.`
-            : "";
-          await alertCustomer({
-            customerId,
-            orderId: result.order.id,
-            title: "Order placed",
-            message: `Your order ${result.order.code} has been placed (total $${result.total.toFixed(2)}).${pinNote}`,
-            smsBody: formatOrderSms(
-              result.order.code,
-              `Placed. Total $${result.total.toFixed(2)}.${pinNote}`,
-            ),
-            type: "success",
-            link: `/dashboard/orders/${result.order.id}`,
-          });
-        } else if (guestEmail && shippingAddress?.phone) {
-          const { smsCustomer } = await import("@/lib/customer-sms");
-          const pinNote = result.order.deliveryOtp ? ` PIN: ${result.order.deliveryOtp}.` : "";
-          await smsCustomer({
-            phone: shippingAddress.phone,
-            body: formatOrderSms(result.order.code, `Placed.${pinNote}`),
-          });
-        }
+        const pinNote = result.order.deliveryOtp
+          ? ` Delivery PIN: ${result.order.deliveryOtp}.`
+          : "";
+        await alertCustomer({
+          customerId,
+          orderId: result.order.id,
+          title: "Order placed",
+          message: `Your order ${result.order.code} has been placed (total $${result.total.toFixed(2)}).${pinNote}`,
+          smsBody: formatOrderSms(
+            result.order.code,
+            `Placed. Total $${result.total.toFixed(2)}.${pinNote}`,
+          ),
+          type: "success",
+          link: `/dashboard/orders/${result.order.id}`,
+        });
       } catch (err) {
         console.error("[checkout] customer alerts", err);
       }
 
-      const orderEmail = customerId ? session?.user?.email : guestEmail;
+      const orderEmail = session.user.email;
       if (orderEmail) {
         try {
           await sendTemplateEmail({
@@ -513,6 +497,14 @@ export async function POST(request) {
               providerStatus: collection.status,
             };
           } else {
+            if (collection.status === "failed") {
+              await failWinlibOrder({
+                orderId: result.order.id,
+                reference: created.id,
+                reason: collection.failureCode || "Card payment was declined",
+                eventId: "winlib-create",
+              });
+            }
             clientSecret = collection.clientSecret || null;
             cardPublishableKey = collection.publishableKey || null;
             winlibCard = {
@@ -523,7 +515,16 @@ export async function POST(request) {
           }
         } catch (err) {
           console.error("[checkout] Winlib card payment failed", err);
-          return jsonError("Could not start card payment", [], 502);
+          await failWinlibOrder({
+            orderId: result.order.id,
+            reason: err instanceof Error ? err.message : "Could not start card payment",
+            eventId: "winlib-create",
+          }).catch(() => {});
+          return jsonError(
+            "Could not start card payment. Your order was saved — retry payment from your order.",
+            [],
+            502,
+          );
         }
       }
 
@@ -615,13 +616,24 @@ export async function POST(request) {
           amount: result.total,
           method: paymentMethod,
           customerId,
-          phone: shippingAddress?.phone,
-          email: customerId ? session?.user?.email : guestEmail,
-          customerName: customerId
-            ? session?.user?.name
-            : guestName || `${shippingAddress?.firstName || ""} ${shippingAddress?.lastName || ""}`.trim(),
+          phone: paymentPhone || shippingAddress?.phone,
+          email: session.user.email,
+          customerName:
+            session.user.name ||
+            `${shippingAddress?.firstName || ""} ${shippingAddress?.lastName || ""}`.trim(),
         });
       }
+
+      const paymentStatus =
+        winlibPaid || mobileMoney?.paid || paymentMethod === "wallet"
+          ? "paid"
+          : mobileMoney?.failed || winlibCard?.providerStatus === "failed"
+            ? "failed"
+            : "pending";
+      const paymentReference =
+        mobileMoney?.reference ||
+        winlibCard?.reference ||
+        (paymentMethod === "wallet" ? `WALLET-${result.order.code}` : null);
 
       return jsonSuccess({
         orderId: result.order.id,
@@ -631,10 +643,8 @@ export async function POST(request) {
         publishableKey: cardPublishableKey,
         approvalUrl,
         paymentMethod,
-        paymentStatus:
-          winlibPaid || mobileMoney?.paid || paymentMethod === "wallet"
-            ? "paid"
-            : "pending",
+        paymentStatus,
+        paymentReference,
         deliveryPin: result.order.deliveryOtp || null,
         mobileMoney,
         winlibCard,

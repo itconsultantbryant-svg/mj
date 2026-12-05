@@ -232,7 +232,8 @@ export async function POST(request) {
     const methodsJson = await methodsResponse.json();
     const eligiblePayments = (methodsJson.data?.methods || []).map((method) => ({
       ...method,
-      requiresLogin: method.id === "wallet",
+      // Checkout is account-only, so every method requires a signed-in customer.
+      requiresLogin: !customerId,
     }));
 
     const payload = {

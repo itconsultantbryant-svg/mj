@@ -7,7 +7,17 @@ import { useSession } from "next-auth/react";
 import { getVisitorKey } from "@/lib/analytics/track-client";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { ChevronLeft, ChevronRight, Loader2, Lock, MapPin, Package, Store } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  Loader2,
+  Lock,
+  MapPin,
+  Package,
+  Smartphone,
+  Store,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,6 +26,11 @@ import { useCartStore } from "@/store/cart-store";
 import { toast } from "sonner";
 
 const STEPS = ["Delivery", "Payment", "Review"];
+const MOBILE_MONEY_METHODS = ["mtn_mobile_money", "orange_money"];
+
+function isMobileMoneyMethod(method) {
+  return MOBILE_MONEY_METHODS.includes(method);
+}
 
 function StripePayStep({ orderCode, returnUrl, onPaid }) {
   const stripe = useStripe();
@@ -130,11 +145,27 @@ function MobileMoneyPending({ info }) {
       <p className="text-sm text-muted-foreground">Order {info.code}</p>
       <Card>
         <CardContent className="space-y-3 p-6 text-sm">
-          {info.reference ? (
+          {info.providerLabel ? (
             <p>
-              <span className="font-medium">Reference: </span>
-              <span className="font-mono break-all">{info.reference}</span>
+              <span className="font-medium">Payment method: </span>
+              {info.providerLabel}
             </p>
+          ) : null}
+          {typeof info.amount === "number" ? (
+            <p>
+              <span className="font-medium">Amount: </span>
+              ${info.amount.toFixed(2)} USD
+            </p>
+          ) : null}
+          {info.reference ? (
+            <div>
+              <p className="font-medium">Payment reference</p>
+              <p className="break-all font-mono text-sm">{info.reference}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Keep this reference for payment verification and support. Your receipt is available
+                on the order confirmation page once the provider confirms.
+              </p>
+            </div>
           ) : null}
           <p className="leading-relaxed text-muted-foreground">{info.instructions}</p>
           {info.winlib ? (
@@ -240,6 +271,11 @@ function CardPreparing({ info, onReady }) {
         {failed ? "Card payment could not start" : "Preparing secure card payment…"}
       </h1>
       <p className="text-sm text-muted-foreground">Order {info.code}</p>
+      {info.reference ? (
+        <p className="break-all font-mono text-xs text-muted-foreground">
+          Payment reference: {info.reference}
+        </p>
+      ) : null}
       {failed ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Button asChild>
@@ -271,8 +307,7 @@ export function CheckoutWizard() {
 
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [guestName, setGuestName] = useState("");
-  const [guestEmail, setGuestEmail] = useState("");
+  const [paymentPhone, setPaymentPhone] = useState("");
   const [addr, setAddr] = useState({
     firstName: "",
     lastName: "",
@@ -288,7 +323,9 @@ export function CheckoutWizard() {
   const [deliveryCompanies, setDeliveryCompanies] = useState([]);
   const [deliveryCompanyId, setDeliveryCompanyId] = useState("");
   const [deliverySpeed, setDeliverySpeed] = useState(/** @type {"standard"|"express"} */ ("standard"));
-  const [paymentMethod, setPaymentMethod] = useState(/** @type {"cod"|"bank"|"stripe"|"paypal"|"wallet"|"winlib_card"} */ ("cod"));
+  const [paymentMethod, setPaymentMethod] = useState(
+    /** @type {"cod"|"bank"|"stripe"|"paypal"|"wallet"|"winlib_card"|"mtn_mobile_money"|"orange_money"} */ ("cod"),
+  );
   const [paymentOptions, setPaymentOptions] = useState(
     /** @type {{ id: string; displayName: string; available?: boolean }[]} */ ([
       { id: "cod", displayName: "Cash on delivery" },
@@ -303,7 +340,7 @@ export function CheckoutWizard() {
     /** @type {{ clientSecret: string; orderCode: string; stripePromise: any; provider: "stripe"|"winlib" } | null} */ (null),
   );
   const [mobileMoneyInfo, setMobileMoneyInfo] = useState(
-    /** @type {{ reference: string; instructions: string; code: string; winlib?: boolean; providerStatus?: string } | null} */ (null),
+    /** @type {{ reference: string; instructions: string; code: string; winlib?: boolean; providerStatus?: string; providerLabel?: string; amount?: number } | null} */ (null),
   );
   const [cardSetup, setCardSetup] = useState(
     /** @type {{ code: string; reference: string } | null} */ (null),
@@ -331,14 +368,24 @@ export function CheckoutWizard() {
     cod: "Pay when your order arrives.",
     bank: "You will receive transfer instructions by email.",
     stripe: "Visa, Mastercard, and more — secure checkout.",
-    winlib_card: "Visa, Mastercard, and more — secure checkout.",
+    winlib_card: "Visa, Mastercard, and more — secure card form.",
     paypal: "Pay with your PayPal account.",
     wallet: "Use your store wallet balance.",
+    mtn_mobile_money: "Approve the MTN MoMo prompt on your phone.",
+    orange_money: "Approve the Orange Money prompt on your phone.",
   };
 
   const subtotal = getSubtotal();
   const discount = getDiscount();
-  const deliveryCharge = deliveryType === "pickup" ? 0 : subtotal - discount >= 50 ? 0 : 5.99;
+  const selectedDeliveryCompany = deliveryCompanies.find((c) => c.id === deliveryCompanyId);
+  const carrierFee =
+    deliveryType === "pickup" || !selectedDeliveryCompany
+      ? 0
+      : deliverySpeed === "express"
+        ? selectedDeliveryCompany.expressFee
+        : selectedDeliveryCompany.standardFee;
+  const deliveryCharge =
+    deliveryType === "pickup" ? 0 : (subtotal - discount >= 50 ? 0 : 5.99) + (carrierFee || 0);
   const total = Math.max(0, subtotal - discount + deliveryCharge);
 
   const stripePromise = useMemo(() => {
@@ -350,6 +397,12 @@ export function CheckoutWizard() {
   const isCustomer = session?.user?.role === "customer";
 
   useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/login?role=customer&callbackUrl=%2Fcheckout");
+    }
+  }, [status, router]);
+
+  useEffect(() => {
     if (status === "authenticated" && isCustomer && session.user?.name) {
       const parts = String(session.user.name).trim().split(/\s+/);
       setAddr((a) => ({
@@ -357,9 +410,12 @@ export function CheckoutWizard() {
         firstName: parts[0] || "",
         lastName: parts.slice(1).join(" ") || "",
       }));
-      if (session.user.email) setGuestEmail(session.user.email);
     }
-  }, [status, isCustomer, session?.user?.name, session?.user?.email]);
+  }, [status, isCustomer, session?.user?.name]);
+
+  useEffect(() => {
+    setPaymentPhone((current) => (current.trim() ? current : addr.phone));
+  }, [addr.phone]);
 
   useEffect(() => {
     fetch("/api/pickup-points")
@@ -468,11 +524,17 @@ export function CheckoutWizard() {
       toast.error("Please complete all required address fields");
       return false;
     }
-    if (!isCustomer) {
-      if (!guestName.trim() || !guestEmail.trim()) {
-        toast.error("Please enter your name and email for guest checkout");
-        return false;
-      }
+    return true;
+  }
+
+  function validatePayment() {
+    if (isMobileMoneyMethod(paymentMethod) && paymentPhone.replace(/\D/g, "").length < 9) {
+      toast.error("Enter the mobile money number that will approve the payment");
+      return false;
+    }
+    if (paymentMethod === "wallet" && walletBalance != null && walletBalance < total) {
+      toast.error("Your wallet balance is lower than the order total");
+      return false;
     }
     return true;
   }
@@ -497,8 +559,7 @@ export function CheckoutWizard() {
           deliverySpeed: deliveryType === "shipping" ? deliverySpeed : "standard",
           paymentMethod,
           shippingAddress: addr,
-          guestEmail: isCustomer ? undefined : guestEmail,
-          guestName: isCustomer ? undefined : guestName,
+          paymentPhone: isMobileMoneyMethod(paymentMethod) ? paymentPhone.trim() : null,
           items: items.map((i) => ({
             productId: i.productId,
             variantId: i.variantId,
@@ -550,6 +611,8 @@ export function CheckoutWizard() {
           code,
           winlib: Boolean(mobileMoney.winlib),
           providerStatus: mobileMoney.providerStatus || (mobileMoney.failed ? "failed" : "pending"),
+          providerLabel: mobileMoney.provider,
+          amount: Number(json.data.total),
         });
         setSubmitting(false);
         toast[mobileMoney.failed ? "error" : "success"](
@@ -738,19 +801,6 @@ export function CheckoutWizard() {
                     </label>
                   </div>
 
-                  {!isCustomer ? (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2 sm:col-span-2">
-                        <Label htmlFor="g-name">Full name</Label>
-                        <Input id="g-name" value={guestName} onChange={(e) => setGuestName(e.target.value)} autoComplete="name" />
-                      </div>
-                      <div className="space-y-2 sm:col-span-2">
-                        <Label htmlFor="g-email">Email</Label>
-                        <Input id="g-email" type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} autoComplete="email" />
-                      </div>
-                    </div>
-                  ) : null}
-
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="fn">First name</Label>
@@ -911,6 +961,64 @@ export function CheckoutWizard() {
                       </span>
                     </label>
                   ))}
+
+                  <div className="rounded-xl border border-primary/15 bg-primary/5 p-4">
+                    {isMobileMoneyMethod(paymentMethod) ? (
+                      <div className="space-y-3">
+                        <p className="flex items-center gap-2 text-sm font-semibold">
+                          <Smartphone className="h-4 w-4 text-primary" aria-hidden />
+                          {paymentMethod === "orange_money" ? "Orange Money number" : "MTN MoMo number"}
+                        </p>
+                        <div className="space-y-2">
+                          <Label htmlFor="pay-phone" className="sr-only">
+                            Mobile money number
+                          </Label>
+                          <Input
+                            id="pay-phone"
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            placeholder="+231 77 000 0000"
+                            value={paymentPhone}
+                            onChange={(e) => setPaymentPhone(e.target.value)}
+                          />
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            The provider will send a ${total.toFixed(2)} approval prompt to this
+                            number. Approve it on your phone. Enter your PIN or one-time code only
+                            in the provider prompt — never on this page or in chat.
+                          </p>
+                        </div>
+                      </div>
+                    ) : paymentMethod === "winlib_card" || paymentMethod === "stripe" ? (
+                      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                        <span>
+                          After you review the order, a secure card form appears here for Visa and
+                          Mastercard. Your card details go directly to the payment provider, not
+                          Market Junction.
+                        </span>
+                      </p>
+                    ) : paymentMethod === "paypal" ? (
+                      <p className="text-sm text-muted-foreground">
+                        You will be redirected to PayPal after reviewing the order.
+                      </p>
+                    ) : paymentMethod === "wallet" ? (
+                      <p className="text-sm text-muted-foreground">
+                        ${total.toFixed(2)} will be deducted from your wallet immediately when you
+                        place the order.
+                      </p>
+                    ) : paymentMethod === "bank" ? (
+                      <p className="text-sm text-muted-foreground">
+                        Place the order, then use the order code as your bank-transfer reference.
+                        Your order is confirmed after the transfer is matched.
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Pay ${total.toFixed(2)} in cash when your order is delivered.
+                      </p>
+                    )}
+                  </div>
+
                   {!process.env.NEXT_PUBLIC_STRIPE_PUBLIC_KEY && paymentMethod === "stripe" ? (
                     <p className="text-xs text-amber-600">Stripe publishable key is not configured — choose another method or add NEXT_PUBLIC_STRIPE_PUBLIC_KEY.</p>
                   ) : null}
@@ -955,6 +1063,9 @@ export function CheckoutWizard() {
                     <p className="mt-1 capitalize">
                       {paymentOptions.find((m) => m.id === paymentMethod)?.displayName || paymentMethod}
                     </p>
+                    {isMobileMoneyMethod(paymentMethod) ? (
+                      <p className="mt-1 text-muted-foreground">{paymentPhone}</p>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
                     <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -975,6 +1086,7 @@ export function CheckoutWizard() {
                   disabled={submitting}
                   onClick={() => {
                     if (step === 0 && !validateDelivery()) return;
+                    if (step === 1 && !validatePayment()) return;
                     setStep((s) => s + 1);
                   }}
                 >

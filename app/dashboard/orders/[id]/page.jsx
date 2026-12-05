@@ -6,12 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { FileText } from "lucide-react";
+import { FileText, ReceiptText } from "lucide-react";
 import { CancelOrderButton } from "@/components/customer/cancel-order-button";
 import { ConfirmDeliveryForm } from "@/components/customer/confirm-delivery-form";
 import { OrderLiveTracking } from "@/components/customer/order-live-tracking";
 import { OrderPaymentActions } from "@/components/customer/order-payment-actions";
 import { formatOrderStatus } from "@/lib/order-labels";
+import { buildPaymentReceipt } from "@/lib/payment-receipt";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,21 @@ export default async function CustomerOrderDetailPage({ params }) {
   });
 
   if (!order) notFound();
+
+  const paymentTransaction = await prisma.transaction.findFirst({
+    where: { orderId: order.id, type: "payment" },
+    orderBy: { createdAt: "desc" },
+    select: {
+      method: true,
+      amount: true,
+      currency: true,
+      status: true,
+      reference: true,
+      meta: true,
+      createdAt: true,
+    },
+  });
+  const receipt = buildPaymentReceipt({ order, transaction: paymentTransaction });
 
   let shippingAddress;
   try {
@@ -221,6 +237,63 @@ export default async function CustomerOrderDetailPage({ params }) {
               </CardContent>
             </Card>
           ) : null}
+          <Card>
+            <CardHeader className="border-b bg-muted/40 py-4">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ReceiptText className="h-4 w-4" aria-hidden />
+                Payment receipt
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 p-5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs text-muted-foreground">{receipt.receiptNumber}</span>
+                <Badge
+                  variant={
+                    receipt.paymentStatus === "paid"
+                      ? "success"
+                      : receipt.paymentStatus === "failed"
+                        ? "warning"
+                        : "outline"
+                  }
+                >
+                  {receipt.paymentStatusLabel}
+                </Badge>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Method</span>
+                <span className="text-right font-medium">{receipt.methodLabel}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Provider</span>
+                <span className="text-right">{receipt.providerLabel}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="tabular-nums font-medium">
+                  ${Number(receipt.amount || 0).toFixed(2)} {receipt.currency || "USD"}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Payment reference</span>
+                <span className="max-w-[60%] break-all text-right font-mono text-xs">
+                  {receipt.reference || "Waiting for provider"}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">
+                  {receipt.isPaid ? "Paid on" : "Created"}
+                </span>
+                <span className="text-right">
+                  {new Date(receipt.paidAt || receipt.createdAt || Date.now()).toLocaleString()}
+                </span>
+              </div>
+              <p className="border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+                Keep the payment reference for verification and support. Never share your payment
+                PIN or one-time code with anyone.
+              </p>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader className="border-b bg-muted/40 py-4">
               <CardTitle className="text-base">Totals</CardTitle>

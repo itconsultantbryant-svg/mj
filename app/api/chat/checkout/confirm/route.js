@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { jsonSuccess, jsonError } from "@/lib/api-response";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveVisitor, VISITOR_COOKIE } from "@/lib/chat/visitor";
 import { verifyCheckoutQuote, signPaymentHandoff } from "@/lib/chat/checkout";
@@ -22,8 +23,6 @@ const confirmSchema = z.object({
     "mtn_mobile_money",
     "winlib_card",
   ]),
-  guestEmail: z.string().email().optional(),
-  guestName: z.string().min(1).max(120).optional(),
   shippingAddress: z
     .object({
       firstName: z.string().min(1),
@@ -47,12 +46,17 @@ const confirmSchema = z.object({
  */
 export async function POST(request) {
   try {
+    const session = await auth();
+    if (session?.user?.role !== "customer" || !session.user.id) {
+      return jsonError("Sign in to your account before checkout", [], 401);
+    }
+
     const headerKey = request.headers.get("x-visitor-key");
     const cookieKey = request.cookies.get(VISITOR_COOKIE)?.value;
     const visitorKey = headerKey || cookieKey;
     if (!visitorKey) return jsonError("Missing visitor key", [], 400);
 
-    await resolveVisitor(visitorKey, null);
+    await resolveVisitor(visitorKey, session.user.id);
 
     let body;
     try {
@@ -67,8 +71,6 @@ export async function POST(request) {
     const data = parsed.data;
 
     const credentialText = [
-      data.guestName,
-      data.guestEmail,
       data.shippingAddress?.firstName,
       data.shippingAddress?.lastName,
       data.shippingAddress?.address,
@@ -119,8 +121,8 @@ export async function POST(request) {
     if (!eligible) {
       return jsonError("That payment method is not available for this order", [], 422);
     }
-    if (eligible.requiresLogin && !quote.customerId) {
-      return jsonError("Sign in to use this payment method", [], 422);
+    if (!quote.customerId) {
+      return jsonError("Sign in to your account before checkout", [], 401);
     }
     if (!quote.serviceArea?.available && quote.deliveryCompanyId) {
       return jsonError(
@@ -133,8 +135,6 @@ export async function POST(request) {
     const checkoutBody = {
       paymentMethod: data.paymentMethod,
       shippingAddress: data.shippingAddress,
-      guestEmail: data.guestEmail,
-      guestName: data.guestName,
       items: quote.items.map((item) => ({
         productId: item.productId,
         variantId: item.variantId || null,

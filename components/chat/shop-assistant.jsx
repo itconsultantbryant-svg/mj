@@ -117,8 +117,6 @@ export function ShopAssistant() {
     phone: "",
     address: "",
     country: "Liberia",
-    guestEmail: "",
-    guestName: "",
   });
   const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const fileInputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
@@ -1192,6 +1190,10 @@ export function ShopAssistant() {
   async function confirmChatCheckout() {
     const vk = visitorKey || getVisitorKey();
     if (!vk || !checkoutQuote || !checkoutApproved) return;
+    if (!checkoutQuote.customerId) {
+      setCheckoutError("Sign in to your account before placing this order.");
+      return;
+    }
 
     setCheckoutLoading(true);
     setCheckoutError("");
@@ -1205,8 +1207,6 @@ export function ShopAssistant() {
           quoteToken: checkoutQuote.quoteToken,
           explicitApproval: true,
           paymentMethod: checkoutForm.paymentMethod,
-          guestEmail: checkoutForm.guestEmail || undefined,
-          guestName: checkoutForm.guestName || undefined,
           shippingAddress: {
             firstName: checkoutForm.firstName,
             lastName: checkoutForm.lastName,
@@ -2077,21 +2077,29 @@ export function ShopAssistant() {
                   />
                 )}
                 {!checkoutQuote.customerId && (
-                  <>
-                    <input
-                      type="email"
-                      value={checkoutForm.guestEmail}
-                      onChange={(e) => updateCheckoutForm("guestEmail", e.target.value)}
-                      placeholder="Email for receipt"
-                      className="h-8 rounded-lg border border-input bg-background px-2"
-                    />
-                    <input
-                      value={checkoutForm.guestName}
-                      onChange={(e) => updateCheckoutForm("guestName", e.target.value)}
-                      placeholder="Your name"
-                      className="h-8 rounded-lg border border-input bg-background px-2"
-                    />
-                  </>
+                  <div className="col-span-2 rounded-lg border border-accent/30 bg-accent/10 p-2 text-[10px]">
+                    <p className="font-semibold text-accent">Sign in required</p>
+                    <p className="mt-0.5 text-muted-foreground">
+                      You need an account to check out and receive a payment receipt. Your cart and
+                      this quote are saved.
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <Link
+                        href="/login?role=customer&callbackUrl=%2Fcheckout"
+                        className="font-semibold text-primary underline underline-offset-2"
+                      >
+                        Sign in or create an account
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => requestCheckoutQuote()}
+                        disabled={checkoutLoading}
+                        className="font-medium text-muted-foreground underline underline-offset-2 disabled:opacity-60"
+                      >
+                        I signed in — refresh quote
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -2143,6 +2151,7 @@ export function ShopAssistant() {
                   className="flex-1 bg-primary text-primary-foreground text-[10px]"
                   disabled={
                     checkoutLoading ||
+                    !checkoutQuote.customerId ||
                     !checkoutApproved ||
                     !checkoutForm.firstName.trim() ||
                     !checkoutForm.lastName.trim() ||
