@@ -28,7 +28,7 @@ export function AppSplash() {
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#0f152a] transition-opacity duration-200 ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-market-night transition-opacity duration-200 ${
         fade ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
       aria-hidden={fade}
@@ -37,7 +37,7 @@ export function AppSplash() {
     >
       {/* Warm glow + dot texture give the navy panel depth without extra copy. */}
       <div
-        className="pointer-events-none absolute -left-24 top-1/4 h-72 w-72 rounded-full bg-[#c30b1d]/30 blur-3xl"
+        className="pointer-events-none absolute -left-24 top-1/4 h-72 w-72 rounded-full bg-market-blue/40 blur-3xl"
         aria-hidden
       />
       <div
@@ -55,7 +55,7 @@ export function AppSplash() {
       />
 
       <div className="animate-splash-breathe relative flex flex-col items-center px-6">
-        <div className="rounded-[1.75rem] bg-[#fefaf7] px-6 py-4 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]">
+        <div className="rounded-[1.75rem] bg-white px-6 py-4 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.6)]">
           <BrandLogo href={null} size="xl" priority variant="splash" />
         </div>
 
@@ -75,7 +75,7 @@ export function AppSplash() {
           className="mt-5 h-1 w-16 overflow-hidden rounded-full bg-white/15"
           aria-hidden
         >
-          <span className="block h-full w-full origin-left animate-pulse rounded-full bg-[#c30b1d]" />
+          <span className="block h-full w-full origin-left animate-pulse rounded-full bg-market-amber" />
         </span>
       </div>
     </div>

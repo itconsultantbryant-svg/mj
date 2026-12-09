@@ -1,19 +1,28 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Home, Store, PackageSearch, UserRound } from "lucide-react";
+import { Flame, Heart, Home, LayoutGrid, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Mobile-only bottom navigation for the storefront, matching the app-style
- * mockup: Home, Stores, Track, Account. Hidden on tablets and desktop where
+ * Mobile-only bottom navigation matching the marketplace design: Home,
+ * Categories, Deals, Wishlist, Account. Hidden on tablets and desktop where
  * the full header navigation is available.
  */
 export function MobileTabBar() {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
   const { data: session, status } = useSession();
+  const [hash, setHash] = useState("");
+
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   const role = session?.user?.role;
   const accountHref =
@@ -25,44 +34,78 @@ export function MobileTabBar() {
           : role === "admin"
             ? "/admin/dashboard"
             : "/dashboard"
-      : `/login?role=customer&callbackUrl=${encodeURIComponent(pathname || "/")}`;
+      : `/login?role=customer&callbackUrl=${encodeURIComponent(pathname)}`;
+  const wishlistHref =
+    status === "authenticated"
+      ? "/dashboard/wishlist"
+      : `/login?role=customer&callbackUrl=${encodeURIComponent("/dashboard/wishlist")}`;
 
   const items = [
-    { href: "/", label: "Home", Icon: Home, exact: true },
-    { href: "/stores", label: "Stores", Icon: Store },
-    { href: "/track-order", label: "Track", Icon: PackageSearch },
-    { href: accountHref, label: "Account", Icon: UserRound },
+    {
+      href: "/",
+      label: "Home",
+      Icon: Home,
+      active: pathname === "/" && hash !== "#deals",
+    },
+    {
+      href: "/products",
+      label: "Categories",
+      Icon: LayoutGrid,
+      active: pathname === "/products" || pathname.startsWith("/category"),
+    },
+    {
+      href: "/#deals",
+      label: "Deals",
+      Icon: Flame,
+      active: pathname === "/" && hash === "#deals",
+    },
+    {
+      href: wishlistHref,
+      label: "Wishlist",
+      Icon: Heart,
+      active: pathname.startsWith("/dashboard/wishlist"),
+    },
+    {
+      href: accountHref,
+      label: "Account",
+      Icon: UserRound,
+      active:
+        pathname.startsWith("/dashboard") &&
+        !pathname.startsWith("/dashboard/wishlist"),
+    },
   ];
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#eadfd7] bg-[#fefaf7]/97 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_-18px_rgba(15,21,42,0.45)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-market-line bg-white/97 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_-20px_rgba(6,31,92,0.55)] backdrop-blur md:hidden"
       aria-label="Storefront quick navigation"
     >
       <ul className="mx-auto flex max-w-md items-stretch justify-between px-2">
-        {items.map(({ href, label, Icon, exact }) => {
-          const active = exact
-            ? pathname === href
-            : pathname === href || pathname?.startsWith(`${href}/`);
-          return (
-            <li key={label} className="flex-1">
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
+        {items.map(({ href, label, Icon, active }) => (
+          <li key={label} className="flex-1">
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "group relative flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[10px] font-bold transition",
+                active ? "text-market-blue" : "text-market-muted hover:text-market-ink"
+              )}
+            >
+              <span
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-medium transition",
-                  active ? "text-[#c30b1d]" : "text-[#0f152a]/55 hover:text-[#0f152a]",
+                  "absolute -top-0.5 h-0.5 w-6 rounded-full bg-market-blue transition-opacity",
+                  active ? "opacity-100" : "opacity-0"
                 )}
-              >
-                <Icon
-                  className={cn("h-5 w-5", active ? "stroke-[2.2]" : "stroke-[1.7]")}
-                  aria-hidden
-                />
-                {label}
-              </Link>
-            </li>
-          );
-        })}
+                aria-hidden
+              />
+              <Icon
+                className={cn("h-5 w-5", active ? "stroke-[2.2]" : "stroke-[1.7]")}
+                aria-hidden
+              />
+              {label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

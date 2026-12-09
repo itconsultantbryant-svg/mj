@@ -10,6 +10,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -49,6 +50,19 @@ module.exports = {
           navy: "#002161",
           red: "#E11A26",
           blue: "#002161",
+        },
+        market: {
+          blue: "#0b3fbf",
+          deep: "#062e8a",
+          night: "#061f5c",
+          soft: "#eef3ff",
+          amber: "#f5a623",
+          amberDeep: "#d98a0b",
+          amberSoft: "#fff4dd",
+          ink: "#14141c",
+          surface: "#f6f7fb",
+          line: "#e7e9f2",
+          muted: "#6b7280",
         },
       },
       borderRadius: {

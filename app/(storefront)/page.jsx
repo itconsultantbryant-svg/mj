@@ -27,8 +27,10 @@ export default async function HomePage() {
   const visible = catalogProductVisibilityWhere();
   const session = await auth();
   const isLoggedIn = session?.user?.role === "customer";
+  const now = new Date();
 
-  const [banners, sponsoredAds, featured, trending, newArrivals, categories, brands, sellers] = await Promise.all([
+  const [banners, sponsoredAds, featured, trending, newArrivals, categories, brands, sellers, flashDeal] =
+    await Promise.all([
     prisma.banner.findMany({
       where: { isActive: true, position: "homepage" },
       orderBy: { sortOrder: "asc" },
@@ -63,6 +65,9 @@ export default async function HomePage() {
       where: { isActive: true },
       orderBy: { sortOrder: "asc" },
       take: 12,
+      include: {
+        _count: { select: { products: true } },
+      },
     }),
     prisma.brand.findMany({
       where: { isActive: true },
@@ -85,6 +90,21 @@ export default async function HomePage() {
         shopLogo: true,
         shopBanner: true,
         _count: { select: { products: true } },
+      },
+    }),
+    prisma.flashDeal.findFirst({
+      where: { isActive: true, startsAt: { lte: now }, endsAt: { gte: now } },
+      orderBy: { endsAt: "asc" },
+      include: {
+        items: {
+          include: {
+            product: {
+              include: {
+                seller: { select: { shopName: true, shopSlug: true } },
+              },
+            },
+          },
+        },
       },
     }),
   ]);
@@ -114,6 +134,43 @@ export default async function HomePage() {
     placement: a.placement,
   }));
 
+  const dealItem = flashDeal?.items?.find(
+    (item) =>
+      item.product &&
+      item.product.isActive !== false &&
+      (item.product.type === "variable" || item.product.stockQuantity > 0)
+  );
+
+  let deal = null;
+
+  if (flashDeal && dealItem) {
+    deal = {
+      id: flashDeal.id,
+      title: flashDeal.title,
+      endsAt: flashDeal.endsAt.toISOString(),
+      discount: dealItem.discount,
+      discountType: dealItem.discountType,
+      product: mapProductForHome(dealItem.product),
+    };
+  } else {
+    const fallback =
+      trending.find((p) => p.comparePrice && p.comparePrice > p.price) || trending[0] || null;
+    if (fallback) {
+      const percent =
+        fallback.comparePrice && fallback.comparePrice > fallback.price
+          ? Math.round((1 - fallback.price / fallback.comparePrice) * 100)
+          : 0;
+      deal = {
+        id: `featured-${fallback.id}`,
+        title: "Flash Deal",
+        endsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+        discount: percent,
+        discountType: "percentage",
+        product: mapProductForHome(fallback),
+      };
+    }
+  }
+
   return (
     <HomePageView
       heroBanners={heroBanners}
@@ -124,6 +181,7 @@ export default async function HomePage() {
       newArrivals={newArrivals.map(mapProductForHome)}
       brands={brands}
       sellers={sellerRows}
+      deal={deal}
       isLoggedIn={isLoggedIn}
       viewerName={isLoggedIn ? session?.user?.name || "" : null}
     />

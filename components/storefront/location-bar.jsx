@@ -100,20 +100,20 @@ export function LocationBar() {
           : "Liberia";
 
   return (
-    <div className="relative z-50 border-b border-white/10 bg-primary/95 text-primary-foreground">
+    <div className="relative z-50 border-b border-market-line bg-white/95 text-market-ink">
       <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-1.5 text-[11px] sm:px-6 lg:px-8">
-        <MapPin className="h-3 w-3 shrink-0 text-accent" aria-hidden />
-        <span className="truncate font-medium">
+        <MapPin className="h-3 w-3 shrink-0 text-market-amber" aria-hidden />
+        <span className="truncate font-semibold">
           {ready || location.county ? label : "Detecting your location…"}
         </span>
-        <span className="hidden text-primary-foreground/60 lg:inline" aria-hidden>
+        <span className="hidden text-market-ink/30 lg:inline" aria-hidden>
           ·
         </span>
-        <span className="hidden font-medium lg:inline">{SITE_NAME} — buy and sell across Liberia</span>
-        <span className="hidden text-primary-foreground/60 sm:inline" aria-hidden>
+        <span className="hidden font-medium text-market-ink/55 lg:inline">{SITE_NAME} — buy and sell across Liberia</span>
+        <span className="hidden text-market-ink/30 sm:inline" aria-hidden>
           ·
         </span>
-        <span className="hidden text-primary-foreground/80 sm:inline">
+        <span className="hidden text-market-ink/60 sm:inline">
           {detecting
             ? "Finding your location…"
             : selected?.available
@@ -125,7 +125,7 @@ export function LocationBar() {
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="ml-1 inline-flex shrink-0 items-center gap-0.5 rounded-full border border-white/20 px-2 py-0.5 text-[10px] hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="ml-1 inline-flex shrink-0 items-center gap-0.5 rounded-full border border-market-line bg-market-surface px-2 py-0.5 text-[10px] font-semibold text-market-blue transition hover:bg-market-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-market-blue/40"
           aria-expanded={open}
           aria-controls="delivery-location-panel"
         >
@@ -137,16 +137,16 @@ export function LocationBar() {
       {open && (
         <div
           id="delivery-location-panel"
-          className="absolute left-1/2 top-full z-[60] w-[min(calc(100vw-1.5rem),24rem)] -translate-x-1/2 rounded-b-2xl border border-border bg-card p-4 text-foreground shadow-2xl"
+          className="absolute left-1/2 top-full z-[60] w-[min(calc(100vw-1.5rem),24rem)] -translate-x-1/2 rounded-b-2xl border border-market-line bg-white p-4 text-market-ink shadow-2xl"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-market-muted">
               Delivery location
             </p>
             <button
               type="button"
               onClick={useExactLocation}
-              className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-[10px] font-medium text-primary hover:bg-muted"
+              className="inline-flex items-center gap-1 rounded-full border border-market-line px-2 py-1 text-[10px] font-semibold text-market-blue hover:bg-market-soft"
             >
               {detecting ? (
                 <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -157,11 +157,11 @@ export function LocationBar() {
             </button>
           </div>
 
-          <p className="mt-1 text-[10px] text-muted-foreground">{sourceNote} · saved on this device for 30 days.</p>
+          <p className="mt-1 text-[10px] text-market-muted">{sourceNote} · saved on this device for 30 days.</p>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <div>
-              <label htmlFor="delivery-county" className="text-[10px] font-semibold text-muted-foreground">
+              <label htmlFor="delivery-county" className="text-[10px] font-semibold text-market-muted">
                 County
               </label>
               <select
@@ -182,7 +182,7 @@ export function LocationBar() {
               </select>
             </div>
             <div>
-              <label htmlFor="delivery-city" className="text-[10px] font-semibold text-muted-foreground">
+              <label htmlFor="delivery-city" className="text-[10px] font-semibold text-market-muted">
                 City / town
               </label>
               <input
@@ -201,13 +201,13 @@ export function LocationBar() {
             </div>
           </div>
 
-          <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
+          <p className="mt-2 text-[10px] leading-snug text-market-muted">
             {loading
               ? "Checking approved delivery providers…"
               : selected?.note || "Delivery fees are confirmed from provider records."}
           </p>
           {selected?.available && (
-            <p className="mt-1 text-[10px] text-muted-foreground">
+            <p className="mt-1 text-[10px] text-market-muted">
               Standard from ${Number(selected.minStandardFee || 0).toFixed(2)} · Express from $
               {Number(selected.minExpressFee || 0).toFixed(2)}
             </p>
@@ -217,14 +217,14 @@ export function LocationBar() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-[10px] font-medium text-muted-foreground underline hover:no-underline"
+              className="text-[10px] font-medium text-market-muted underline hover:no-underline"
             >
               Cancel
             </button>
             <Button
               type="button"
               size="sm"
-              className="bg-primary text-primary-foreground text-xs"
+              className="bg-market-blue text-xs text-white hover:bg-market-deep"
               onClick={saveLocation}
               disabled={loading}
             >

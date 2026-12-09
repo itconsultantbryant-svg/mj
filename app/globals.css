@@ -73,14 +73,10 @@
     @apply transition-all duration-300 ease-out;
   }
 
-  /* Cream storefront surface + display type used by the Market Junction
-     home, product, and splash layouts. */
+  /* Storefront surface used by the Market Junction home, product, and splash
+     layouts. */
   .market-cream {
-    background-color: #fefaf7;
-  }
-
-  .font-display {
-    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    background-color: #f6f7fb;
   }
 
   .scrollbar-none {
@@ -90,6 +86,65 @@
 
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Soft edge masks for horizontal rails. */
+  .rail-fade {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 18px,
+      #000 calc(100% - 18px),
+      transparent 100%
+    );
+  }
+
+  @keyframes marquee-x {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes float-y {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-9px);
+    }
+  }
+
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 0 rgba(11, 63, 191, 0.35);
+    }
+    50% {
+      opacity: 0.75;
+      box-shadow: 0 0 0 6px rgba(11, 63, 191, 0);
+    }
+  }
+
+  .animate-marquee {
+    animation: marquee-x 34s linear infinite;
+  }
+
+  .animate-float {
+    animation: float-y 6.5s ease-in-out infinite;
+  }
+
+  .animate-pulse-dot {
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  .marketing-grid {
+    background-image: radial-gradient(rgba(11, 63, 191, 0.14) 1px, transparent 1px);
+    background-size: 18px 18px;
   }
 
   @keyframes splash-word-blink {

@@ -40,6 +40,10 @@ export function ProductCard({ product, layout = "grid" }) {
   const storeWishlisted = useWishlistStore((s) => s.has(product.id));
   const wishlisted = mounted && storeWishlisted;
   const sellerName = product.seller?.shopName || product.seller?.shopSlug || "Marketplace seller";
+  const hasDiscount = product.comparePrice && product.comparePrice > product.price;
+  const discount = hasDiscount
+    ? Math.round((1 - product.price / product.comparePrice) * 100)
+    : 0;
 
   function handleAdd(e) {
     e.preventDefault();
@@ -86,7 +90,7 @@ export function ProductCard({ product, layout = "grid" }) {
 
   if (layout === "list") {
     return (
-      <Card className="group overflow-hidden rounded-2xl border-border/80 shadow-sm ring-1 ring-black/5 transition duration-300 hover:border-primary/30 hover:shadow-lg">
+      <Card className="group overflow-hidden rounded-2xl border-market-line bg-white shadow-sm ring-1 ring-black/5 transition duration-300 hover:border-market-blue/30 hover:shadow-lg">
         <div className="flex flex-col gap-4 p-4 sm:flex-row">
           <div className="relative w-full shrink-0 overflow-hidden rounded-xl sm:w-40">
             <ProductCardMedia
@@ -99,34 +103,42 @@ export function ProductCard({ product, layout = "grid" }) {
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
             <div>
-              <p className="text-xs text-muted-foreground">{sellerName}</p>
+              <p className="text-xs text-market-muted">{sellerName}</p>
               <Link href={`/products/${product.slug}`}>
-                <h3 className="mt-1 text-lg font-semibold leading-snug transition hover:text-primary">{product.name}</h3>
+                <h3 className="mt-1 text-lg font-bold leading-snug text-market-ink transition hover:text-market-blue">
+                  {product.name}
+                </h3>
               </Link>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-xl font-bold text-primary">${product.price.toFixed(2)}</span>
-                {product.comparePrice && product.comparePrice > product.price ? (
-                  <span className="text-muted-foreground line-through">${product.comparePrice.toFixed(2)}</span>
+                <span className="font-display text-xl font-extrabold text-market-blue">
+                  ${product.price.toFixed(2)}
+                </span>
+                {hasDiscount ? (
+                  <span className="text-market-muted line-through">
+                    ${product.comparePrice.toFixed(2)}
+                  </span>
                 ) : null}
               </div>
-              <div className="mt-1 flex items-center gap-1 text-xs text-amber-600">
-                <Star className="h-3.5 w-3.5 fill-current" />
-                <span>{product.averageRating?.toFixed(1) ?? "0.0"}</span>
-                <span className="text-muted-foreground">({product.totalReviews})</span>
+              <div className="mt-1 flex items-center gap-1 text-xs">
+                <Star className="h-3.5 w-3.5 fill-market-amber text-market-amber" />
+                <span className="font-semibold text-market-ink">
+                  {product.averageRating?.toFixed(1) ?? "0.0"}
+                </span>
+                <span className="text-market-muted">({product.totalReviews})</span>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" onClick={handleWishlist}>
-                <Heart className={cn("mr-1 h-4 w-4", wishlisted && "fill-current text-red-500")} />
+                <Heart className={cn("mr-1 h-4 w-4", wishlisted && "fill-current text-market-blue")} />
                 {wishlisted ? "Saved" : "Wishlist"}
               </Button>
               <CompareToggle productId={product.id} productName={product.name} size="md" />
               {isVariable ? (
-                <Button size="sm" asChild>
+                <Button size="sm" className="bg-market-blue hover:bg-market-deep" asChild>
                   <Link href={`/products/${product.slug}`}>Choose options</Link>
                 </Button>
               ) : (
-                <Button size="sm" type="button" onClick={handleAdd}>
+                <Button size="sm" type="button" className="bg-market-blue hover:bg-market-deep" onClick={handleAdd}>
                   Add to cart
                 </Button>
               )}
@@ -138,7 +150,7 @@ export function ProductCard({ product, layout = "grid" }) {
   }
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#efe4dc] bg-white transition duration-300 hover:-translate-y-0.5 hover:border-[#c30b1d]/30 hover:shadow-[0_18px_40px_-28px_rgba(15,21,42,0.45)]">
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-market-line bg-white transition duration-300 hover:-translate-y-0.5 hover:border-market-blue/35 hover:shadow-[0_20px_40px_-30px_rgba(6,31,92,0.55)]">
       <div className="relative">
         <ProductCardMedia
           slug={product.slug}
@@ -151,35 +163,45 @@ export function ProductCard({ product, layout = "grid" }) {
           type="button"
           size="icon"
           variant="secondary"
-          className="absolute right-2.5 top-2.5 z-10 h-9 w-9 rounded-full border-0 bg-white/95 shadow-sm ring-1 ring-black/5 backdrop-blur-sm hover:bg-white"
+          className="absolute right-2 top-2 z-10 h-8 w-8 rounded-full border-0 bg-white/95 shadow-sm ring-1 ring-black/5 backdrop-blur-sm hover:bg-white"
           onClick={handleWishlist}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
         >
-          <Heart className={cn("h-4 w-4", wishlisted ? "fill-current text-[#c30b1d]" : "text-[#0f152a]")} />
+          <Heart className={cn("h-3.5 w-3.5", wishlisted ? "fill-current text-market-blue" : "text-market-ink")} />
         </Button>
-        {product.comparePrice && product.comparePrice > product.price ? (
-          <span className="absolute left-2.5 top-2.5 z-10 rounded-full bg-[#c30b1d] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-            Sale
+        {hasDiscount ? (
+          <span className="absolute left-2 top-2 z-10 rounded-full bg-market-amber px-2 py-0.5 text-[9px] font-extrabold text-market-ink shadow-sm">
+            -{discount}%
           </span>
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-3 sm:px-4 sm:pb-4">
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5">
+        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-market-muted">
+          {sellerName}
+        </p>
         <Link href={`/products/${product.slug}`} className="min-w-0">
-          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[#0f152a] transition group-hover:text-[#c30b1d]">
+          <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-market-ink transition group-hover:text-market-blue">
             {product.name}
           </h3>
         </Link>
+
+        <div className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-market-muted">
+          <Star className="h-3 w-3 fill-market-amber text-market-amber" aria-hidden />
+          <span className="text-market-ink">{(product.averageRating || 0).toFixed(1)}</span>
+          <span className="truncate">({product.totalReviews || 0})</span>
+        </div>
+
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div className="min-w-0">
             <p className="flex items-baseline gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[#0f152a]/45">USD</span>
-              <span className="text-base font-bold tabular-nums text-[#0f152a]">
+              <span className="text-[9px] font-bold uppercase text-market-muted">USD</span>
+              <span className="font-display text-base font-extrabold tabular-nums text-market-ink">
                 {product.price.toFixed(2)}
               </span>
             </p>
-            {product.comparePrice && product.comparePrice > product.price ? (
-              <p className="text-[11px] text-[#0f152a]/45 line-through">
+            {hasDiscount ? (
+              <p className="text-[10px] font-medium text-market-muted line-through">
                 ${product.comparePrice.toFixed(2)}
               </p>
             ) : null}
@@ -188,7 +210,7 @@ export function ProductCard({ product, layout = "grid" }) {
             <Button
               size="icon"
               asChild
-              className="h-9 w-9 shrink-0 rounded-full bg-[#0f152a] text-white shadow-sm hover:bg-[#c30b1d]"
+              className="h-8 w-8 shrink-0 rounded-full bg-market-ink text-white shadow-sm hover:bg-market-blue"
             >
               <Link href={`/products/${product.slug}`} aria-label={`Choose options for ${product.name}`}>
                 <ArrowUpRightIcon />
@@ -200,7 +222,7 @@ export function ProductCard({ product, layout = "grid" }) {
               size="icon"
               onClick={handleAdd}
               aria-label={`Add ${product.name} to cart`}
-              className="h-9 w-9 shrink-0 rounded-full bg-[#0f152a] text-white shadow-sm hover:bg-[#c30b1d]"
+              className="h-8 w-8 shrink-0 rounded-full bg-market-blue text-white shadow-sm hover:bg-market-deep"
             >
               <Plus className="h-4 w-4" aria-hidden />
             </Button>

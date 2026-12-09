@@ -50,33 +50,33 @@ export function RecentlyViewedRail({ excludeId, limit = 8, title = "Recently vie
   return (
     <section className="space-y-4">
       <div className="flex items-end justify-between">
-        <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-        <span className="text-xs text-muted-foreground">{items.length} items</span>
+        <h2 className="font-display text-lg font-extrabold tracking-tight text-market-ink sm:text-xl">{title}</h2>
+        <span className="text-[11px] font-semibold text-market-muted">{items.length} items</span>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <div className="scrollbar-none flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
         {items.map((p) => (
           <Link
             key={p.id}
             href={`/products/${p.slug}`}
-            className="group block overflow-hidden rounded-lg border border-primary/10 bg-card transition hover:border-primary/30 hover:shadow-md"
+            className="group block w-[140px] shrink-0 snap-start overflow-hidden rounded-xl border border-market-line bg-white transition hover:-translate-y-0.5 hover:border-market-blue/35 hover:shadow-md sm:w-[160px]"
           >
-            <div className="aspect-square overflow-hidden bg-muted">
+            <div className="aspect-square overflow-hidden bg-market-surface">
               {p.thumbnail ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={resolveMediaUrl(p.thumbnail)}
                   alt={p.name}
-                  className="h-full w-full object-cover transition group-hover:scale-105"
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                <div className="flex h-full w-full items-center justify-center text-xs text-market-muted">
                   No image
                 </div>
               )}
             </div>
-            <div className="p-2">
-              <p className="line-clamp-2 text-xs font-medium leading-snug">{p.name}</p>
-              <p className="mt-1 text-sm font-bold text-primary">${p.price.toFixed(2)}</p>
+            <div className="p-2.5">
+              <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-market-ink">{p.name}</p>
+              <p className="mt-1 font-display text-sm font-extrabold text-market-blue">${p.price.toFixed(2)}</p>
             </div>
           </Link>
         ))}

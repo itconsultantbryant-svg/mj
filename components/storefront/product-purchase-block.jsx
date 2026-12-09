@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProductImageGallery } from "@/components/storefront/product-image-gallery";
-import { ProductDetailTabs } from "@/components/storefront/product-detail-tabs";
 import { WishlistButton } from "@/components/storefront/wishlist-button";
 import { CompareToggle } from "@/components/storefront/compare-toggle";
 import { BackInStockForm } from "@/components/storefront/back-in-stock-form";
@@ -13,7 +13,7 @@ import { useCartStore } from "@/store/cart-store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { trackInteraction } from "@/lib/analytics/track-client";
-import { ShieldCheck, Truck, RotateCcw } from "lucide-react";
+import { ArrowRight, RotateCcw, ShieldCheck, Star, Store, Truck } from "lucide-react";
 import {
   parseVariantOptions,
   groupVariantAttributes,
@@ -37,6 +37,10 @@ import {
  *     maxPurchaseQty?: number | null;
  *     type?: string;
  *     lowStockThreshold?: number;
+ *     averageRating?: number;
+ *     totalReviews?: number;
+ *     totalSold?: number;
+ *     category?: { name?: string | null; slug?: string | null } | null;
  *   };
  *   galleryImages: string[];
  *   variants?: { id: string; sku?: string | null; options: string; price: number; comparePrice?: number | null; stock: number; image?: string | null; isActive: boolean }[];
@@ -55,12 +59,11 @@ export function ProductPurchaseBlock({
   variants = [],
   seller,
   brand,
-  descriptionHtml,
-  reviews,
   wishlistSaved,
   isLoggedIn,
   defaultEmail = "",
 }) {
+  const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
   const hasVariants = product.type === "variable" && variants.length > 0;
   const activeVariants = useMemo(
@@ -101,6 +104,8 @@ export function ProductPurchaseBlock({
   const comparePrice = hasVariants
     ? (selected?.comparePrice ?? product.comparePrice)
     : product.comparePrice;
+  const hasDiscount = comparePrice && comparePrice > price;
+  const discount = hasDiscount ? Math.round((1 - price / comparePrice) * 100) : 0;
 
   const [qty, setQty] = useState(minQ);
   const [galleryIdx, setGalleryIdx] = useState(0);
@@ -140,11 +145,10 @@ export function ProductPurchaseBlock({
     setQty(minQ);
   }
 
-  function addToCart() {
-    if (outOfStock) return;
+  function linePayload() {
     const q = clampQty(qty);
     if (hasVariants && selected) {
-      addItem({
+      return {
         productId: product.id,
         variantId: selected.id,
         name: `${product.name} (${variantLabel(selected)})`,
@@ -152,18 +156,22 @@ export function ProductPurchaseBlock({
         quantity: q,
         image: selected.image || product.thumbnail,
         sellerId: product.sellerId,
-      });
-    } else {
-      addItem({
-        productId: product.id,
-        variantId: null,
-        name: product.name,
-        price: product.price,
-        quantity: q,
-        image: product.thumbnail,
-        sellerId: product.sellerId,
-      });
+      };
     }
+    return {
+      productId: product.id,
+      variantId: null,
+      name: product.name,
+      price: product.price,
+      quantity: q,
+      image: product.thumbnail,
+      sellerId: product.sellerId,
+    };
+  }
+
+  function addToCart() {
+    if (outOfStock) return;
+    addItem(linePayload());
     toast.success("Added to cart");
     trackInteraction({
       eventType: "add_to_cart",
@@ -173,10 +181,22 @@ export function ProductPurchaseBlock({
     });
   }
 
+  function buyNow() {
+    if (outOfStock) return;
+    addItem(linePayload());
+    trackInteraction({
+      eventType: "add_to_cart",
+      productId: product.id,
+      sellerId: product.sellerId ?? null,
+      path: `/products/${product.slug}`,
+    });
+    router.push("/checkout");
+  }
+
   return (
-    <div className="grid gap-8 lg:grid-cols-2 lg:gap-10 xl:gap-12">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.94fr)] lg:gap-8">
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <div className="overflow-hidden rounded-3xl border border-[#eadfd7] bg-white p-3 shadow-[0_24px_60px_-44px_rgba(15,21,42,0.55)]">
+        <div className="overflow-hidden rounded-2xl border border-market-line bg-white p-2.5 shadow-[0_24px_60px_-46px_rgba(6,31,92,0.6)]">
           <ProductImageGallery
             images={displayImages}
             productName={product.name}
@@ -184,52 +204,95 @@ export function ProductPurchaseBlock({
             onIndexChange={setGalleryIdx}
           />
         </div>
-        {displayImages.length > 1 ? (
-          <p className="mt-3 text-center text-xs text-[#0f152a]/50">
-            {displayImages.length} photos · swipe or use arrows to browse
-          </p>
-        ) : null}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[
+            { Icon: Truck, label: "Fast delivery" },
+            { Icon: RotateCcw, label: "Easy returns" },
+            { Icon: ShieldCheck, label: "Secure pay" },
+          ].map(({ Icon, label }) => (
+            <div
+              key={label}
+              className="flex flex-col items-center gap-1 rounded-xl border border-market-line bg-white px-2 py-2.5 text-center text-[10px] font-semibold text-market-muted"
+            >
+              <Icon className="h-4 w-4 text-market-blue" aria-hidden />
+              {label}
+            </div>
+          ))}
+        </div>
       </div>
 
-      <div className="rounded-3xl border border-[#eadfd7] bg-white p-6 shadow-[0_24px_60px_-46px_rgba(15,21,42,0.55)] sm:p-8">
-        <p className="inline-flex rounded-full bg-[#c30b1d]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#c30b1d]">
-          {seller?.shopName || "Marketplace seller"}
-        </p>
-        <p className="sr-only">{product.name}</p>
-
-        {brand?.name ? (
-          <p className="mt-3 text-sm text-[#0f152a]/55">
-            Brand:{" "}
-            {brand.slug ? (
-              <Link
-                href={`/products?brand=${encodeURIComponent(brand.slug)}`}
-                className="font-medium text-[#c30b1d] hover:underline"
-              >
-                {brand.name}
-              </Link>
-            ) : (
-              brand.name
-            )}
+      <div className="rounded-2xl border border-market-line bg-white p-5 shadow-[0_24px_60px_-48px_rgba(6,31,92,0.6)] sm:p-6 lg:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-market-soft px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-market-blue">
+            <Store className="h-3.5 w-3.5" aria-hidden />
+            {seller?.shopName || "Marketplace seller"}
           </p>
-        ) : null}
+          <div className="flex items-center gap-1.5">
+            <WishlistButton productId={product.id} initiallySaved={wishlistSaved} isLoggedIn={isLoggedIn} />
+            <CompareToggle productId={product.id} productName={product.name} size="md" />
+          </div>
+        </div>
 
-        <div className="mt-5 flex flex-wrap items-baseline gap-3 rounded-2xl bg-[#fbf7f3] px-5 py-4">
-          <span className="font-display text-4xl font-bold tracking-tight text-[#0f152a] sm:text-5xl">
-            ${price.toFixed(2)}
+        <h1 className="mt-3 font-display text-2xl font-extrabold leading-tight tracking-tight text-market-ink sm:text-3xl">
+          {product.name}
+        </h1>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-market-muted">
+          <span className="inline-flex items-center gap-1 font-semibold text-market-ink">
+            <Star className="h-3.5 w-3.5 fill-market-amber text-market-amber" aria-hidden />
+            {(product.averageRating || 0).toFixed(1)}
+            <span className="font-normal text-market-muted">({product.totalReviews || 0} reviews)</span>
           </span>
-          {comparePrice && comparePrice > price ? (
-            <>
-              <span className="text-lg text-[#0f152a]/40 line-through">${comparePrice.toFixed(2)}</span>
-              <span className="rounded-full bg-[#c30b1d] px-3 py-1 text-xs font-bold text-white">
-                Save ${(comparePrice - price).toFixed(2)}
-              </span>
-            </>
+          {product.totalSold ? <span>{product.totalSold.toLocaleString()} sold</span> : null}
+          {brand?.name ? (
+            <span>
+              Brand:{" "}
+              {brand.slug ? (
+                <Link
+                  href={`/products?brand=${encodeURIComponent(brand.slug)}`}
+                  className="font-semibold text-market-blue hover:underline"
+                >
+                  {brand.name}
+                </Link>
+              ) : (
+                brand.name
+              )}
+            </span>
+          ) : null}
+          {product.category?.slug ? (
+            <Link
+              href={`/category/${product.category.slug}`}
+              className="font-semibold text-market-blue hover:underline"
+            >
+              {product.category.name}
+            </Link>
           ) : null}
         </div>
 
-        <p className="mt-4 text-sm">
+        <div className="mt-4 rounded-2xl border border-market-line bg-gradient-to-br from-market-soft to-white px-4 py-3.5">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <span className="font-display text-3xl font-extrabold tracking-tight text-market-ink sm:text-4xl">
+              ${price.toFixed(2)}
+            </span>
+            {hasDiscount ? (
+              <span className="text-base font-medium text-market-muted line-through">
+                ${comparePrice.toFixed(2)}
+              </span>
+            ) : null}
+            {hasDiscount ? (
+              <span className="rounded-full bg-market-amber px-2.5 py-0.5 text-[10px] font-extrabold text-market-ink">
+                Save {discount}%
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-[11px] font-medium text-market-muted">
+            Price in USD · secure payment at checkout
+          </p>
+        </div>
+
+        <p className="mt-3 text-sm">
           {!outOfStock ? (
-            <span className="inline-flex items-center gap-2 font-medium text-emerald-600">
+            <span className="inline-flex items-center gap-2 font-semibold text-emerald-600">
               <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
               In stock
               {hasVariants && selected
@@ -238,46 +301,32 @@ export function ProductPurchaseBlock({
               {!hasVariants &&
               product.lowStockThreshold > 0 &&
               product.stockQuantity <= product.lowStockThreshold ? (
-                <span className="text-amber-600">· Low stock</span>
+                <span className="font-medium text-market-amberDeep">· Low stock</span>
               ) : null}
             </span>
           ) : (
-            <span className="font-medium text-destructive">Out of stock</span>
+            <span className="font-semibold text-destructive">Out of stock</span>
           )}
         </p>
 
         {seller?.shopSlug ? (
-          <p className="mt-3">
+          <p className="mt-2">
             <Link
               href={`/shop/${seller.shopSlug}`}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#c30b1d] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-market-blue hover:underline"
             >
-              Visit seller store →
+              Visit seller store
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </p>
         ) : null}
 
-        <ul className="mt-6 grid gap-3 rounded-2xl border border-[#efe4dc] bg-[#fbf7f3] p-4 text-sm sm:grid-cols-3">
-          <li className="flex items-center gap-2 text-[#0f152a]/65">
-            <Truck className="h-4 w-4 shrink-0 text-[#c30b1d]" aria-hidden />
-            Fast delivery
-          </li>
-          <li className="flex items-center gap-2 text-[#0f152a]/65">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#c30b1d]" aria-hidden />
-            Secure checkout
-          </li>
-          <li className="flex items-center gap-2 text-[#0f152a]/65">
-            <RotateCcw className="h-4 w-4 shrink-0 text-[#c30b1d]" aria-hidden />
-            Easy returns
-          </li>
-        </ul>
-
-        <div className="mt-8 space-y-5">
+        <div className="mt-5 space-y-4">
           {hasVariants && attributeKeys.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {attributeKeys.map((key) => (
                 <div key={key} className="space-y-2">
-                  <p className="text-sm font-medium">{key}</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-market-muted">{key}</p>
                   <div className="flex flex-wrap gap-2">
                     {attributeGroups[key].map((val) => {
                       const testSel = { ...selection, [key]: val };
@@ -291,12 +340,12 @@ export function ProductPurchaseBlock({
                           disabled={!match}
                           onClick={() => selectAttribute(key, val)}
                           className={cn(
-                            "min-h-10 rounded-full border px-4 py-2 text-sm font-medium transition duration-200",
+                            "min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-bold transition duration-200",
                             isSelected
-                              ? "border-[#0f152a] bg-[#0f152a] text-white"
+                              ? "border-market-blue bg-market-blue text-white"
                               : available
-                                ? "border-[#e8dcd3] bg-white text-[#0f152a] hover:border-[#c30b1d]/50"
-                                : "border-[#e8dcd3] bg-[#f7f2ee] text-[#0f152a]/40 line-through opacity-70"
+                                ? "border-market-line bg-white text-market-ink hover:border-market-blue/50"
+                                : "border-market-line bg-market-surface text-market-muted line-through opacity-70"
                           )}
                         >
                           {val}
@@ -309,9 +358,9 @@ export function ProductPurchaseBlock({
             </div>
           ) : null}
 
-          <div className="flex max-w-xs items-end gap-3">
-            <div className="flex-1 space-y-2">
-              <label className="text-sm font-medium" htmlFor="qty">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-24 space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wide text-market-muted" htmlFor="qty">
                 Quantity
               </label>
               <Input
@@ -322,27 +371,28 @@ export function ProductPurchaseBlock({
                 value={qty}
                 onChange={(e) => setQty(clampQty(Number(e.target.value)))}
                 disabled={outOfStock}
+                className="h-11 rounded-xl border-market-line"
               />
             </div>
-          </div>
 
-          <div className="flex flex-wrap gap-3">
             <Button
               size="lg"
               disabled={outOfStock}
               type="button"
               onClick={addToCart}
-              className="min-h-12 flex-1 rounded-full bg-[#c30b1d] font-semibold text-white shadow-[0_14px_30px_-14px_rgba(195,11,29,0.8)] hover:bg-[#a60d1d] sm:flex-none sm:px-8"
+              className="min-h-11 flex-1 rounded-full bg-market-blue px-5 font-bold text-white shadow-[0_16px_30px_-18px_rgba(11,63,191,0.9)] hover:bg-market-deep sm:flex-none sm:px-7"
             >
               Add to cart · ${price.toFixed(2)}
             </Button>
             <Button
               size="lg"
+              type="button"
+              disabled={outOfStock}
+              onClick={buyNow}
               variant="outline"
-              className="min-h-12 rounded-full border-[#0f152a]/25 bg-white px-6 font-semibold text-[#0f152a] hover:bg-[#fbf7f3]"
-              asChild
+              className="min-h-11 rounded-full border-market-ink/20 bg-white px-5 font-bold text-market-ink hover:border-market-blue hover:text-market-blue"
             >
-              <a href="/checkout">Buy now</a>
+              Buy now
             </Button>
           </div>
         </div>
@@ -353,12 +403,20 @@ export function ProductPurchaseBlock({
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <WishlistButton productId={product.id} initiallySaved={wishlistSaved} isLoggedIn={isLoggedIn} />
-          <CompareToggle productId={product.id} productName={product.name} size="md" />
-        </div>
-
-        <ProductDetailTabs descriptionHtml={descriptionHtml} reviews={reviews} />
+        <ul className="mt-5 grid gap-2 rounded-2xl border border-market-line bg-market-surface p-3 text-xs sm:grid-cols-3">
+          <li className="flex items-center gap-2 font-medium text-market-ink/70">
+            <Truck className="h-4 w-4 shrink-0 text-market-blue" aria-hidden />
+            Delivery to your door
+          </li>
+          <li className="flex items-center gap-2 font-medium text-market-ink/70">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-market-blue" aria-hidden />
+            Protected checkout
+          </li>
+          <li className="flex items-center gap-2 font-medium text-market-ink/70">
+            <RotateCcw className="h-4 w-4 shrink-0 text-market-blue" aria-hidden />
+            Easy returns
+          </li>
+        </ul>
       </div>
     </div>
   );

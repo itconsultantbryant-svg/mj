@@ -4,9 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { parseStringArray } from "@/lib/json";
 import { auth } from "@/lib/auth";
 import { ProductPurchaseBlock } from "@/components/storefront/product-purchase-block";
+import { ProductDetailTabs } from "@/components/storefront/product-detail-tabs";
 import { ProductReviewForm } from "@/components/storefront/product-review-form";
 import { RecentlyViewedTracker } from "@/components/storefront/recently-viewed-tracker";
 import { RecentlyViewedRail } from "@/components/storefront/recently-viewed-rail";
+import { ProductRail } from "@/components/storefront/product-rail";
 import { ProductCard } from "@/components/storefront/product-card";
 import { catalogProductVisibilityWhere } from "@/lib/storefront-catalog";
 import { totalVariantStock } from "@/lib/variant-options";
@@ -138,100 +140,110 @@ export default async function ProductDetailPage({ params }) {
   };
 
   return (
-    <div className="market-cream text-[#0f152a]">
-      <section className="border-b border-[#eadfd7] bg-[#fefaf7]">
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
-          <nav className="flex flex-wrap items-center gap-1 text-xs text-[#0f152a]/55" aria-label="Breadcrumb">
-            <Link href="/" className="rounded-md px-1 transition hover:text-[#c30b1d]">
+    <div className="bg-market-surface text-market-ink">
+      <div className="border-b border-market-line bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+          <nav
+            className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-market-muted sm:text-xs"
+            aria-label="Breadcrumb"
+          >
+            <Link href="/" className="rounded-md px-1 transition hover:text-market-blue">
               Home
             </Link>
-            <span className="text-[#0f152a]/30">/</span>
-            <Link href="/products" className="rounded-md px-1 transition hover:text-[#c30b1d]">
+            <span className="text-market-muted/50">/</span>
+            <Link href="/products" className="rounded-md px-1 transition hover:text-market-blue">
               Products
             </Link>
             {product.category?.slug ? (
               <>
-                <span className="text-[#0f152a]/30">/</span>
+                <span className="text-market-muted/50">/</span>
                 <Link
                   href={`/category/${product.category.slug}`}
-                  className="rounded-md px-1 transition hover:text-[#c30b1d]"
+                  className="rounded-md px-1 transition hover:text-market-blue"
                 >
                   {product.category.name}
                 </Link>
               </>
             ) : null}
+            <span className="text-market-muted/50">/</span>
+            <span className="truncate px-1 font-semibold text-market-ink">{product.name}</span>
           </nav>
-          <h1 className="mt-3 line-clamp-2 max-w-3xl font-display text-2xl font-bold tracking-tight text-[#0f152a] sm:text-3xl">
-            {product.name}
-          </h1>
-          {product.brand?.name ? (
-            <p className="mt-2 text-sm text-[#0f152a]/60">
-              Brand: {product.brand.name}
-              {product.seller?.shopName ? ` · Sold by ${product.seller.shopName}` : ""}
-            </p>
-          ) : product.seller?.shopName ? (
-            <p className="mt-2 text-sm text-[#0f152a]/60">Sold by {product.seller.shopName}</p>
-          ) : null}
-        </div>
-      </section>
-
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <RecentlyViewedTracker
-        product={{
-          id: product.id,
-          slug: product.slug,
-          name: product.name,
-          thumbnail: product.thumbnail,
-          price: product.price,
-        }}
-      />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-
-      <ProductPurchaseBlock
-        product={product}
-        galleryImages={gallery}
-        variants={product.variants}
-        seller={product.seller}
-        brand={product.brand}
-        descriptionHtml={descriptionHtml}
-        reviews={reviewProps}
-        wishlistSaved={Boolean(wishlistEntry)}
-        isLoggedIn={Boolean(customerId)}
-        defaultEmail={session?.user?.email || ""}
-      />
-
-      <div className="mt-12 rounded-3xl border border-[#eadfd7] bg-white p-6 shadow-sm sm:p-8">
-        <h2 className="font-display text-xl font-bold tracking-tight text-[#0f152a]">
-          Write a review
-        </h2>
-        <div className="mt-4 max-w-2xl">
-          <ProductReviewForm
-            productId={product.id}
-            isLoggedIn={Boolean(customerId)}
-            canReview={Boolean(hasOrdered)}
-          />
         </div>
       </div>
 
-      {related.length > 0 ? (
-        <section className="mt-16">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c30b1d]">
-            Recommended
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0f152a] md:text-3xl">
-            You may also like
-          </h2>
-          <div className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {related.map((rp) => (
-              <ProductCard key={rp.id} product={{ ...rp, images: parseStringArray(rp.images) }} />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <div className="relative mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <RecentlyViewedTracker
+          product={{
+            id: product.id,
+            slug: product.slug,
+            name: product.name,
+            thumbnail: product.thumbnail,
+            price: product.price,
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
 
-      <section className="mt-16 rounded-3xl border border-[#eadfd7] bg-white/70 p-6 sm:p-8">
-        <RecentlyViewedRail excludeId={product.id} title="Recently viewed" />
-      </section>
+        <ProductPurchaseBlock
+          product={product}
+          galleryImages={gallery}
+          variants={product.variants}
+          seller={product.seller}
+          brand={product.brand}
+          descriptionHtml={descriptionHtml}
+          reviews={reviewProps}
+          wishlistSaved={Boolean(wishlistEntry)}
+          isLoggedIn={Boolean(customerId)}
+          defaultEmail={session?.user?.email || ""}
+        />
+
+        <div className="mt-5">
+          <ProductDetailTabs descriptionHtml={descriptionHtml} reviews={reviewProps} />
+        </div>
+
+        <div className="mt-5 rounded-2xl border border-market-line bg-white p-5 shadow-[0_20px_50px_-48px_rgba(6,31,92,0.55)] sm:p-6">
+          <h2 className="font-display text-lg font-extrabold tracking-tight text-market-ink">
+            Write a review
+          </h2>
+          <p className="mt-1 text-xs text-market-muted">
+            Share what you think — reviews from verified buyers help everyone shop better.
+          </p>
+          <div className="mt-4 max-w-2xl">
+            <ProductReviewForm
+              productId={product.id}
+              isLoggedIn={Boolean(customerId)}
+              canReview={Boolean(hasOrdered)}
+            />
+          </div>
+        </div>
+
+        {related.length > 0 ? (
+          <ProductRail
+            eyebrow="Recommended"
+            title="You may also like"
+            subtitle="Similar products from trusted sellers."
+            href="/products"
+            actionLabel="Browse all"
+            autoScroll
+            contained={false}
+            itemClassName="w-[160px] sm:w-[184px] lg:w-[calc((100%-5rem)/5)]"
+            fadeClassName="from-market-surface"
+            className="mt-1"
+          >
+            {related.map((rp) => (
+              <ProductCard
+                key={rp.id}
+                product={{ ...rp, images: parseStringArray(rp.images) }}
+              />
+            ))}
+          </ProductRail>
+        ) : null}
+
+        <section className="mt-2 rounded-2xl border border-market-line bg-white p-5 sm:p-6">
+          <RecentlyViewedRail excludeId={product.id} title="Recently viewed" />
+        </section>
       </div>
     </div>
   );
