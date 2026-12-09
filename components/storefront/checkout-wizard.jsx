@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -324,6 +324,8 @@ export function CheckoutWizard() {
   const [deliveryCompanies, setDeliveryCompanies] = useState([]);
   const [storeDeliveries, setStoreDeliveries] = useState([]);
   const [deliveryOption, setDeliveryOption] = useState("");
+  const locationEdited = useRef(false);
+  const deliveryOptionEdited = useRef(false);
   const [deliverySpeed, setDeliverySpeed] = useState(/** @type {"standard"|"express"} */ ("standard"));
   const [paymentMethod, setPaymentMethod] = useState(
     /** @type {"cod"|"bank"|"stripe"|"paypal"|"wallet"|"winlib_card"|"mtn_mobile_money"|"orange_money"} */ ("cod"),
@@ -441,40 +443,61 @@ export function CheckoutWizard() {
 
   useEffect(() => {
     if (!detectedLocation.county && !detectedLocation.city) return;
+    // Follow live detections (IP then exact GPS, or a change via the location
+    // bar) until the shopper edits the city/county fields themselves.
+    if (locationEdited.current) return;
     setAddr((current) => ({
       ...current,
-      city: current.city.trim() ? current.city : detectedLocation.city || "",
-      county: current.county.trim() ? current.county : detectedLocation.county || "",
-      country: current.country.trim() ? current.country : detectedLocation.country || "Liberia",
+      city: detectedLocation.city || current.city,
+      county: detectedLocation.county || current.county,
+      country: detectedLocation.country || current.country || "Liberia",
     }));
   }, [detectedLocation.county, detectedLocation.city, detectedLocation.country]);
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (sellerIdsKey) params.set("sellerIds", sellerIdsKey);
-    if (detectedLocation.county) params.set("county", detectedLocation.county);
-    if (detectedLocation.city) params.set("city", detectedLocation.city);
+    const county = addr.county.trim();
+    const city = addr.city.trim();
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams();
+      if (sellerIdsKey) params.set("sellerIds", sellerIdsKey);
+      if (county) params.set("county", county);
+      if (city) params.set("city", city);
 
-    fetch(`/api/delivery-options?${params.toString()}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => {
-        const companies = j?.data?.companies || [];
-        const stores = j?.data?.storeDeliveries || [];
-        setDeliveryCompanies(companies);
-        setStoreDeliveries(stores);
-        setDeliveryOption((current) => {
-          const [kind, id] = String(current || "").split(":");
-          if (kind === "company" && companies.some((c) => c.id === id)) return current;
-          if (kind === "store" && stores.some((s) => s.id === id)) return current;
-          const covering = companies.find((c) => c.coversLocation);
-          if (covering) return `company:${covering.id}`;
-          if (companies[0]) return `company:${companies[0].id}`;
-          if (stores[0]) return `store:${stores[0].id}`;
-          return "";
-        });
+      fetch(`/api/delivery-options?${params.toString()}`, {
+        cache: "no-store",
+        signal: controller.signal,
       })
-      .catch(() => {});
-  }, [sellerIdsKey, detectedLocation.county, detectedLocation.city]);
+        .then((r) => r.json())
+        .then((j) => {
+          const companies = j?.data?.companies || [];
+          const stores = j?.data?.storeDeliveries || [];
+          setDeliveryCompanies(companies);
+          setStoreDeliveries(stores);
+          setDeliveryOption((current) => {
+            const [kind, id] = String(current || "").split(":");
+            // Keep an explicit shopper choice while it is still available.
+            if (deliveryOptionEdited.current) {
+              if (kind === "company" && companies.some((c) => c.id === id)) return current;
+              if (kind === "store" && stores.some((s) => s.id === id)) return current;
+            }
+            // Otherwise follow the delivery location: prefer a provider that
+            // covers it, then the nearest available provider, then store delivery.
+            const covering = companies.find((c) => c.coversLocation);
+            if (covering) return `company:${covering.id}`;
+            if (companies[0]) return `company:${companies[0].id}`;
+            if (stores[0]) return `store:${stores[0].id}`;
+            return "";
+          });
+        })
+        .catch(() => {});
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [sellerIdsKey, addr.county, addr.city]);
 
   useEffect(() => {
     fetch("/api/payment-methods")
@@ -900,11 +923,11 @@ export function CheckoutWizard() {
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="ct">City</Label>
-                          <Input id="ct" value={addr.city} onChange={(e) => setAddr({ ...addr, city: e.target.value })} />
+                          <Input id="ct" value={addr.city} onChange={(e) => { locationEdited.current = true; setAddr({ ...addr, city: e.target.value }); }} />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="cy">County</Label>
-                          <Input id="cy" value={addr.county} onChange={(e) => setAddr({ ...addr, county: e.target.value })} />
+                          <Input id="cy" value={addr.county} onChange={(e) => { locationEdited.current = true; setAddr({ ...addr, county: e.target.value }); }} />
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="st">State / region</Label>
@@ -932,7 +955,10 @@ export function CheckoutWizard() {
                           <select
                             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                             value={deliveryOption}
-                            onChange={(e) => setDeliveryOption(e.target.value)}
+                            onChange={(e) => {
+                              deliveryOptionEdited.current = true;
+                              setDeliveryOption(e.target.value);
+                            }}
                           >
                             {deliveryCompanies.length > 0 ? (
                               <optgroup label="Delivery partners">

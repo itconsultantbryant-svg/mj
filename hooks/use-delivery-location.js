@@ -182,6 +182,35 @@ export function useDeliveryLocation({ autoDetect = true } = {}) {
     });
   }, [autoDetect, apply, detect, refineWithGps]);
 
+  // Keep every consumer (location bar, checkout, product pages) in sync when
+  // the shopper changes their location, even across tabs.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const onLocation = (event) => {
+      const detail = event?.detail;
+      if (!detail || typeof detail !== "object") return;
+      setLocationState({ ...EMPTY, ...detail });
+      setReady(true);
+    };
+
+    const onStorage = (event) => {
+      if (event.key !== DELIVERY_LOCATION_KEY) return;
+      const stored = readStored();
+      if (stored) {
+        setLocationState(stored);
+        setReady(true);
+      }
+    };
+
+    window.addEventListener(DELIVERY_LOCATION_EVENT, onLocation);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(DELIVERY_LOCATION_EVENT, onLocation);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
   return {
     location,
     ready,
