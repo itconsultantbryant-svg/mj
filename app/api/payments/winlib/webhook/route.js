@@ -11,6 +11,7 @@ import {
   failWalletTopup,
   findWalletTopupTransaction,
 } from "@/lib/wallet";
+import { settlePayoutFromWebhook } from "@/lib/payouts";
 
 export const dynamic = "force-dynamic";
 
@@ -60,12 +61,42 @@ export async function POST(request) {
       ? payload.data
       : payload;
 
+  const environment = getWinlibEnvironment();
+  const environmentMatches =
+    !data?.environment || String(data.environment) === environment;
+
+  // Seller/delivery withdrawals settle here: payout.succeeded completes the
+  // payout, payout.failed refunds the wallet exactly once.
+  if (eventType.startsWith("payout.")) {
+    if (!environmentMatches) {
+      return jsonSuccess({ received: true, ignored: true, reason: "environment_mismatch" });
+    }
+    try {
+      const settled = await settlePayoutFromWebhook({
+        reference: data?.id || payload?.id || null,
+        externalId: data?.external_id || payload?.external_id || null,
+        succeeded: eventType === "payout.succeeded",
+        reason: data?.failure_code || data?.failure_reason || null,
+      });
+      if (!settled.ok) {
+        console.warn("[winlib-webhook] payout not found", {
+          eventType,
+          id: data?.id || null,
+          externalId: data?.external_id || null,
+        });
+      }
+      return jsonSuccess({ received: true });
+    } catch (error) {
+      console.error("[winlib-webhook] payout handler error", error);
+      return jsonError("Processing failed", [], 500);
+    }
+  }
+
   if (!eventType.startsWith("collection.")) {
     return jsonSuccess({ received: true, ignored: true });
   }
 
-  const environment = getWinlibEnvironment();
-  if (data?.environment && String(data.environment) !== environment) {
+  if (!environmentMatches) {
     return jsonSuccess({ received: true, ignored: true, reason: "environment_mismatch" });
   }
 
