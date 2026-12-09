@@ -42,8 +42,8 @@ export function CompareToggle({ productId, productName = "Product", className = 
       aria-pressed={isOn}
       className={`inline-flex items-center gap-1.5 rounded-md border transition ${
         isOn
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-primary/15 bg-card text-foreground hover:bg-muted"
+          ? "border-market-blue bg-market-blue text-white"
+          : "border-market-line bg-white text-market-ink hover:border-market-blue/40 hover:bg-market-soft"
       } ${dim} ${className}`}
     >
       <Scale className="h-3.5 w-3.5" />

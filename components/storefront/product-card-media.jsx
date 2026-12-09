@@ -91,7 +91,7 @@ export function ProductCardMedia({ slug, name, thumbnail, images, className }) {
               Tap for next photo
             </span>
           ) : (
-            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-2.5 py-1 text-[10px] font-semibold text-primary-foreground shadow">
+            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-market-blue px-2.5 py-1 text-[10px] font-semibold text-white shadow">
               Tap to view product
             </span>
           )}

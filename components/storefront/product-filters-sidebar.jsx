@@ -84,7 +84,7 @@ export function ProductFiltersSidebar({ basePath, categories, brands, q, mode = 
               <li key={c.slug}>
                 <Link
                   href={href({ category: c.slug === category ? undefined : c.slug })}
-                  className={c.slug === category ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground"}
+                  className={c.slug === category ? "font-bold text-market-blue" : "text-market-muted hover:text-market-blue"}
                 >
                   {c.name}
                 </Link>
@@ -101,7 +101,7 @@ export function ProductFiltersSidebar({ basePath, categories, brands, q, mode = 
             <li key={b.slug}>
               <Link
                 href={href({ brand: b.slug === brand ? undefined : b.slug })}
-                className={b.slug === brand ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground"}
+                className={b.slug === brand ? "font-bold text-market-blue" : "text-market-muted hover:text-market-blue"}
               >
                 {b.name}
               </Link>

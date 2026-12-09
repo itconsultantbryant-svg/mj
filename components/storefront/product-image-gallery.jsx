@@ -39,7 +39,7 @@ export function ProductImageGallery({
 
   return (
     <div className="space-y-3">
-      <div className="group relative aspect-square overflow-hidden rounded-xl bg-muted">
+      <div className="group relative aspect-square overflow-hidden rounded-xl bg-market-surface ring-1 ring-market-line">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           key={main}
@@ -77,7 +77,7 @@ export function ProductImageGallery({
                   onClick={() => setIdx(i)}
                   className={cn(
                     "h-1.5 rounded-full transition-all duration-300",
-                    i === idx ? "w-6 bg-primary" : "w-1.5 bg-white/70 hover:bg-white"
+                    i === idx ? "w-6 bg-market-blue" : "w-1.5 bg-white/70 hover:bg-white"
                   )}
                   aria-label={`Image ${i + 1}`}
                 />
@@ -96,7 +96,7 @@ export function ProductImageGallery({
               onClick={() => setIdx(i)}
               className={cn(
                 "relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 bg-muted transition duration-200",
-                i === idx ? "border-primary ring-2 ring-primary/20" : "border-transparent opacity-80 hover:opacity-100"
+                i === idx ? "border-market-blue ring-2 ring-market-blue/20" : "border-transparent opacity-80 hover:opacity-100"
               )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

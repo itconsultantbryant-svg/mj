@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 const PASSWORD_DEMO = "111111";
 
 const PRODUCTION_ACCOUNTS = {
-  admin: { email: "admin@markayhall.com", password: "Admin@MarkayHall", name: "Market Junction Admin" },
+  admin: { email: "admin@marketjunctionlib.site", password: "Admin@MJLiberia2025@", name: "Market Junction Admin" },
   seller: { email: "seller@markayhall.com", password: "Seller@2026", name: "Market Junction Seller" },
   customer: { email: "customer@markayhall.com", password: "Customer@2026", name: "Market Junction Customer" },
 };

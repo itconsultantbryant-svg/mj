@@ -15,7 +15,7 @@ export function StorefrontHeroBackdrop({ children, className, contentClassName, 
   return (
     <section
       className={cn(
-        "relative overflow-hidden border-b border-primary/10",
+        "relative overflow-hidden border-b border-market-line bg-market-deep",
         tall ? "min-h-[22rem] sm:min-h-[26rem]" : "min-h-[12rem] sm:min-h-[14rem]",
         className
       )}
@@ -27,8 +27,8 @@ export function StorefrontHeroBackdrop({ children, className, contentClassName, 
           alt=""
           className="h-full w-full object-cover object-right"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/95 to-primary/55" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(225,26,38,0.28),transparent_55%)]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-market-night via-market-blue to-market-blue/55" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(245,166,35,0.28),transparent_55%)]" />
       </div>
       <div
         className={cn(

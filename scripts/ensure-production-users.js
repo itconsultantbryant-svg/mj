@@ -9,8 +9,8 @@ const prisma = new PrismaClient();
 
 const ACCOUNTS = {
   admin: {
-    email: "admin@markayhall.com",
-    password: "Admin@MarkayHall",
+    email: "admin@marketjunctionlib.site",
+    password: "Admin@MJLiberia2025@",
     name: "Market Junction Admin",
   },
   seller: {

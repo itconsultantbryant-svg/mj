@@ -70,17 +70,19 @@ export default async function ProductsPage({ searchParams }) {
   };
 
   return (
-    <div>
+    <div className="bg-market-surface">
       <StorefrontHeroBackdrop>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Catalog</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">All products</h1>
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-market-amber">Catalog</p>
+        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          All products
+        </h1>
         <p className="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
           {total} items from verified sellers on {SITE_NAME} — filter, compare, and checkout in one place.
         </p>
         <div className="mt-6 max-w-xl">
           <StorefrontSearchBar
-            placeholder="Search products and stores…"
-            className="[&_input]:border-white/25 [&_input]:bg-white/95 [&_input]:text-foreground"
+            placeholder="Search for products, brands and more…"
+            className="[&_input]:border-white/25 [&_input]:bg-white/95 [&_input]:text-market-ink"
           />
         </div>
       </StorefrontHeroBackdrop>
@@ -99,7 +101,7 @@ export default async function ProductsPage({ searchParams }) {
         </div>
         <div>
           {products.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
+            <p className="rounded-2xl border border-dashed border-market-line bg-white p-10 text-center text-sm font-medium text-market-muted">
               No products match your filters.
             </p>
           ) : (
