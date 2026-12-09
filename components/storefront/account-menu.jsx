@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { User, LogOut, Package, Heart, Wallet, Settings, ShoppingBag } from "lucide-react";
 
@@ -16,8 +17,10 @@ const links = [
 
 export function AccountMenu() {
   const { data: session, status } = useSession();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const loginHref = `/login?role=customer&callbackUrl=${encodeURIComponent(pathname || "/")}`;
 
   useEffect(() => {
     function onDocClick(e) {
@@ -33,7 +36,7 @@ export function AccountMenu() {
   if (!isCustomer && !isSeller) {
     return (
       <Link
-        href="/login"
+        href={loginHref}
         aria-label="Sign in"
         className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-primary"
       >

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { MarkayNotifySetup } from "@/components/customer/markay-notify-setup";
 
 export const metadata = { title: "Overview" };
@@ -26,9 +27,14 @@ export default async function CustomerOverviewPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Hello, {customer?.name}</h1>
-        <p className="text-sm text-muted-foreground">{customer?.email}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Hello, {customer?.name}</h1>
+          <p className="text-sm text-muted-foreground">{customer?.email}</p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/">Go to marketplace</Link>
+        </Button>
       </div>
       <MarkayNotifySetup />
       <Card>

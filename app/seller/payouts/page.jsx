@@ -17,7 +17,7 @@ export default async function SellerPayoutsPage() {
   const [seller, payouts, minSetting] = await Promise.all([
     prisma.seller.findUnique({
       where: { id: session.user.id },
-      select: { walletBalance: true, totalEarnings: true },
+      select: { walletBalance: true, totalEarnings: true, phone: true },
     }),
     prisma.payout.findMany({ where: { sellerId: session.user.id }, orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.setting.findUnique({ where: { key: "min_payout_amount" } }),
@@ -51,7 +51,11 @@ export default async function SellerPayoutsPage() {
         </Card>
       </div>
 
-      <SellerPayoutRequest walletBalance={seller?.walletBalance ?? 0} minPayout={minPayout} />
+      <SellerPayoutRequest
+        walletBalance={seller?.walletBalance ?? 0}
+        minPayout={minPayout}
+        phone={seller?.phone || ""}
+      />
 
       <Card>
         <CardHeader>
@@ -64,15 +68,17 @@ export default async function SellerPayoutsPage() {
                 <TableHead>Requested</TableHead>
                 <TableHead>Method</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
+                <TableHead className="text-right">Fee</TableHead>
+                <TableHead className="text-right">Received</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Notes</TableHead>
+                <TableHead>Reference</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {payouts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    No payouts requested yet.
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    No withdrawals requested yet.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -81,12 +87,22 @@ export default async function SellerPayoutsPage() {
                     <TableCell className="text-sm text-muted-foreground">
                       {new Date(p.createdAt).toLocaleString()}
                     </TableCell>
-                    <TableCell className="capitalize">{p.method}</TableCell>
+                    <TableCell className="capitalize">
+                      {p.method === "orange_money" ? "Orange Money" : p.method === "mtn_mobile_money" ? "MTN MoMo" : p.method}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums font-medium">${p.amount.toFixed(2)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      ${Number(p.feeAmount || 0).toFixed(2)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      ${Number(p.netAmount ?? p.amount).toFixed(2)}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="capitalize">{p.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{p.notes || "—"}</TableCell>
+                    <TableCell className="max-w-[10rem] truncate text-xs text-muted-foreground">
+                      {p.reference || p.failureReason || "—"}
+                    </TableCell>
                   </TableRow>
                 ))
               )}

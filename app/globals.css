@@ -72,6 +72,55 @@
   .transition-smooth {
     @apply transition-all duration-300 ease-out;
   }
+
+  /* Cream storefront surface + display type used by the Market Junction
+     home, product, and splash layouts. */
+  .market-cream {
+    background-color: #fefaf7;
+  }
+
+  .font-display {
+    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  @keyframes splash-word-blink {
+    0%,
+    100% {
+      opacity: 0.28;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes splash-breathe {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.94;
+      transform: scale(0.995);
+    }
+  }
+
+  .animate-splash-word {
+    animation: splash-word-blink 1.5s ease-in-out infinite;
+  }
+
+  .animate-splash-breathe {
+    animation: splash-breathe 2.4s ease-in-out infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

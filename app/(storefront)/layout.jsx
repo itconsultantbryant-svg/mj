@@ -2,6 +2,7 @@ import { SITE_NAME } from "@/lib/brand";
 import { createSectionMetadata } from "@/lib/site-metadata";
 import { StorefrontHeader } from "@/components/storefront/storefront-header";
 import { StorefrontFooter } from "@/components/storefront/storefront-footer";
+import { MobileTabBar } from "@/components/storefront/mobile-tab-bar";
 import { CartDrawer } from "@/components/storefront/cart-drawer";
 import { CartRemoteSync } from "@/components/storefront/cart-remote-sync";
 import { LocationBar } from "@/components/storefront/location-bar";
@@ -23,8 +24,9 @@ export default function StorefrontLayout({ children }) {
       <CartRemoteSync />
       <LocationBar />
       <StorefrontHeader />
-      <main id="main-content" className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1 pb-16 md:pb-0">{children}</main>
       <StorefrontFooter />
+      <MobileTabBar />
       <CartDrawer />
       <CompareBar />
       <InteractionTracker />

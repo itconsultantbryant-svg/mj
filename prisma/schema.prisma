@@ -26,86 +26,88 @@ model Admin {
 }
 
 model Seller {
-  id               String    @id @default(cuid())
-  name             String
-  email            String    @unique
-  password         String
-  phone            String?
-  avatar           String?
-  isActive         Boolean   @default(true)
-  shopName         String?
-  shopSlug         String?   @unique
-  shopLogo         String?
-  shopBanner       String?
-  shopDescription  String?
-  shopAddress      String?
-  shopCity         String?
-  shopCountry      String?
-  commissionRate   Float     @default(10.0)
-  walletBalance    Float     @default(0)
-  totalEarnings    Float     @default(0)
-  totalOrders      Int       @default(0)
-  isShopActive         Boolean   @default(false)
-  verifiedAt           DateTime?
-  businessCategory     String?
-  businessLicense      String?
-  shopCounty           String?
-  verificationStatus   String    @default("pending")
-  rejectionReason      String?
-  accountVerifiedAt    DateTime?
-  businessDetails      String?
-  businessAddress      String?
-  businessCategories   String?
-  termsAcceptedAt      DateTime?
+  id                         String               @id @default(cuid())
+  name                       String
+  email                      String               @unique
+  password                   String
+  phone                      String?
+  avatar                     String?
+  isActive                   Boolean              @default(true)
+  shopName                   String?
+  shopSlug                   String?              @unique
+  shopLogo                   String?
+  shopBanner                 String?
+  shopDescription            String?
+  shopAddress                String?
+  shopCity                   String?
+  shopCountry                String?
+  commissionRate             Float                @default(10.0)
+  walletBalance              Float                @default(0)
+  totalEarnings              Float                @default(0)
+  totalOrders                Int                  @default(0)
+  isShopActive               Boolean              @default(false)
+  verifiedAt                 DateTime?
+  businessCategory           String?
+  businessLicense            String?
+  shopCounty                 String?
+  verificationStatus         String               @default("pending")
+  rejectionReason            String?
+  accountVerifiedAt          DateTime?
+  businessDetails            String?
+  businessAddress            String?
+  businessCategories         String?
+  termsAcceptedAt            DateTime?
   commissionPolicyAcceptedAt DateTime?
   paymentPolicyAcceptedAt    DateTime?
-  onboardingSubmittedAt DateTime?
-  createdAt            DateTime  @default(now())
-  updatedAt            DateTime  @updatedAt
-  products             Product[]
-  orderItems           OrderItem[]
-  payouts              Payout[]
-  reviews              Review[]
-  notifications        Notification[]
-  storeAdvertisements  StoreAdvertisement[]
-  deliveryAssignments  DeliveryAssignment[]
+  onboardingSubmittedAt      DateTime?
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
+  products                   Product[]
+  orderItems                 OrderItem[]
+  payouts                    Payout[]
+  reviews                    Review[]
+  notifications              Notification[]
+  storeAdvertisements        StoreAdvertisement[]
+  deliveryAssignments        DeliveryAssignment[]
+  storeDeliveries            StoreDelivery[]
+  walletTxns                 WalletTransaction[]
 }
 
 model Customer {
-  id              String              @id @default(cuid())
-  name            String
-  email           String              @unique
-  password        String?
-  phone           String?
-  avatar          String?
-  isActive        Boolean             @default(true)
-  emailVerifiedAt DateTime?
-  walletBalance   Float               @default(0)
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-  orders          Order[]
-  addresses       Address[]
-  wishlist        Wishlist[]
-  reviews         Review[]
-  walletTxns      WalletTransaction[]
-  refunds         Refund[]
-  notifications   Notification[]
-  cart            Cart?
-  visitorProfile  VisitorProfile?
-  interactions    UserInteraction[]
+  id                String              @id @default(cuid())
+  name              String
+  email             String              @unique
+  password          String?
+  phone             String?
+  avatar            String?
+  isActive          Boolean             @default(true)
+  emailVerifiedAt   DateTime?
+  walletBalance     Float               @default(0)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  orders            Order[]
+  addresses         Address[]
+  wishlist          Wishlist[]
+  reviews           Review[]
+  walletTxns        WalletTransaction[]
+  refunds           Refund[]
+  notifications     Notification[]
+  cart              Cart?
+  visitorProfile    VisitorProfile?
+  interactions      UserInteraction[]
   chatSessions      ChatSession[]
   pushSubscriptions PushSubscription[]
 }
 
 model OtpCode {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   identifier String
   role       String
   codeHash   String
   expiresAt  DateTime
   usedAt     DateTime?
-  attempts   Int      @default(0)
-  createdAt  DateTime @default(now())
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
 
   @@index([identifier, role])
   @@index([expiresAt])
@@ -156,7 +158,7 @@ model CartItem {
   image      String?
   sellerId   String?
   createdAt  DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt  DateTime @updatedAt
 
   @@unique([cartId, productId, variantKey])
 }
@@ -240,62 +242,62 @@ model Collection {
 }
 
 model Product {
-  id                  String            @id @default(cuid())
-  name                String
-  slug                String            @unique
-  sku                 String?           @unique
-  description         String?
-  shortDescription    String?
-  categoryId          String?
-  category            Category?         @relation(fields: [categoryId], references: [id])
-  brandId             String?
-  brand               Brand?            @relation(fields: [brandId], references: [id])
-  sellerId            String?
-  seller              Seller?           @relation(fields: [sellerId], references: [id])
-  type                String            @default("simple")
-  price               Float
-  comparePrice        Float?
-  costPrice           Float?
-  thumbnail           String?
-  images              String?
-  videoUrl            String?
-  unit                String?
-  weight              Float?
-  condition           String            @default("new")
-  stockQuantity       Int               @default(0)
-  lowStockThreshold   Int               @default(5)
-  minPurchaseQty      Int               @default(1)
-  maxPurchaseQty      Int?
-  isActive            Boolean           @default(true)
-  isFeatured          Boolean           @default(false)
-  isDigital           Boolean           @default(false)
-  taxable             Boolean           @default(true)
-  taxProfileId        String?
-  taxProfile          TaxProfile?       @relation(fields: [taxProfileId], references: [id])
-  shippingType        String            @default("flat")
-  shippingProfileId   String?
-  shippingProfile     ShippingProfile?  @relation(fields: [shippingProfileId], references: [id])
-  shippingCost        Float?
-  cashOnDelivery      Boolean           @default(true)
-  deliveryAvailable   Boolean           @default(true)
-  codLocationType     String            @default("everywhere")
-  warrantyType        String?
-  warrantyPeriod      String?
-  metaTitle           String?
-  metaDescription     String?
-  metaKeywords        String?
-  averageRating       Float             @default(0)
-  totalReviews        Int               @default(0)
-  totalSold           Int               @default(0)
-  variants            ProductVariant[]
-  tags                Tag[]             @relation("ProductTags")
-  collections         Collection[]      @relation("ProductCollections")
-  reviews             Review[]
-  wishlist            Wishlist[]
-  orderItems          OrderItem[]
-  flashDealItems      FlashDealItem[]
-  createdAt           DateTime          @default(now())
-  updatedAt           DateTime          @updatedAt
+  id                String           @id @default(cuid())
+  name              String
+  slug              String           @unique
+  sku               String?          @unique
+  description       String?
+  shortDescription  String?
+  categoryId        String?
+  category          Category?        @relation(fields: [categoryId], references: [id])
+  brandId           String?
+  brand             Brand?           @relation(fields: [brandId], references: [id])
+  sellerId          String?
+  seller            Seller?          @relation(fields: [sellerId], references: [id])
+  type              String           @default("simple")
+  price             Float
+  comparePrice      Float?
+  costPrice         Float?
+  thumbnail         String?
+  images            String?
+  videoUrl          String?
+  unit              String?
+  weight            Float?
+  condition         String           @default("new")
+  stockQuantity     Int              @default(0)
+  lowStockThreshold Int              @default(5)
+  minPurchaseQty    Int              @default(1)
+  maxPurchaseQty    Int?
+  isActive          Boolean          @default(true)
+  isFeatured        Boolean          @default(false)
+  isDigital         Boolean          @default(false)
+  taxable           Boolean          @default(true)
+  taxProfileId      String?
+  taxProfile        TaxProfile?      @relation(fields: [taxProfileId], references: [id])
+  shippingType      String           @default("flat")
+  shippingProfileId String?
+  shippingProfile   ShippingProfile? @relation(fields: [shippingProfileId], references: [id])
+  shippingCost      Float?
+  cashOnDelivery    Boolean          @default(true)
+  deliveryAvailable Boolean          @default(true)
+  codLocationType   String           @default("everywhere")
+  warrantyType      String?
+  warrantyPeriod    String?
+  metaTitle         String?
+  metaDescription   String?
+  metaKeywords      String?
+  averageRating     Float            @default(0)
+  totalReviews      Int              @default(0)
+  totalSold         Int              @default(0)
+  variants          ProductVariant[]
+  tags              Tag[]            @relation("ProductTags")
+  collections       Collection[]     @relation("ProductCollections")
+  reviews           Review[]
+  wishlist          Wishlist[]
+  orderItems        OrderItem[]
+  flashDealItems    FlashDealItem[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 }
 
 model ProductVariant {
@@ -314,32 +316,34 @@ model ProductVariant {
 // ─── ORDERS ─────────────────────────────────────────────────
 
 model Order {
-  id               String               @id @default(cuid())
-  code             String               @unique
-  customerId       String?
-  customer         Customer?            @relation(fields: [customerId], references: [id])
-  guestEmail       String?
-  guestName        String?
-  items            OrderItem[]
-  shippingAddress  String
-  billingAddress   String?
-  subtotal         Float
-  shippingCost     Float                @default(0)
-  discount         Float                @default(0)
-  tax              Float                @default(0)
-  total            Float
-  couponCode       String?
-  couponDiscount   Float?
-  paymentMethod    String
-  paymentStatus    String               @default("pending")
-  orderStatus      String               @default("pending")
-  notes            String?
-  trackingId       String?
+  id                    String               @id @default(cuid())
+  code                  String               @unique
+  customerId            String?
+  customer              Customer?            @relation(fields: [customerId], references: [id])
+  guestEmail            String?
+  guestName             String?
+  items                 OrderItem[]
+  shippingAddress       String
+  billingAddress        String?
+  subtotal              Float
+  shippingCost          Float                @default(0)
+  discount              Float                @default(0)
+  tax                   Float                @default(0)
+  total                 Float
+  couponCode            String?
+  couponDiscount        Float?
+  paymentMethod         String
+  paymentStatus         String               @default("pending")
+  orderStatus           String               @default("pending")
+  notes                 String?
+  trackingId            String?
   isPickup              Boolean              @default(false)
   pickupPointId         String?
   pickupPoint           PickupPoint?         @relation(fields: [pickupPointId], references: [id])
   deliveryCompanyId     String?
   deliveryCompany       DeliveryCompany?     @relation(fields: [deliveryCompanyId], references: [id])
+  storeDeliveryId       String?
+  storeDelivery         StoreDelivery?       @relation(fields: [storeDeliveryId], references: [id])
   deliverySpeed         String?
   deliveryFee           Float                @default(0)
   landmark              String?
@@ -355,25 +359,25 @@ model Order {
 }
 
 model OrderItem {
-  id             String   @id @default(cuid())
-  orderId        String
-  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId      String
-  product        Product  @relation(fields: [productId], references: [id])
-  sellerId       String?
-  seller         Seller?  @relation(fields: [sellerId], references: [id])
-  variantId      String?
-  name           String
-  sku            String?
-  image          String?
-  options        String?
-  price          Float
-  quantity       Int
-  subtotal       Float
-  shippingCost   Float    @default(0)
-  tax            Float    @default(0)
-  commission     Float    @default(0)
-  sellerEarning  Float    @default(0)
+  id                   String              @id @default(cuid())
+  orderId              String
+  order                Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId            String
+  product              Product             @relation(fields: [productId], references: [id])
+  sellerId             String?
+  seller               Seller?             @relation(fields: [sellerId], references: [id])
+  variantId            String?
+  name                 String
+  sku                  String?
+  image                String?
+  options              String?
+  price                Float
+  quantity             Int
+  subtotal             Float
+  shippingCost         Float               @default(0)
+  tax                  Float               @default(0)
+  commission           Float               @default(0)
+  sellerEarning        Float               @default(0)
   sellerOrderStatus    String              @default("pending")
   deliveryStatus       String              @default("pending")
   paymentStatus        String              @default("pending")
@@ -406,12 +410,12 @@ model ShippingProfile {
 }
 
 model ShippingZone {
-  id         String          @id @default(cuid())
-  profileId  String
-  profile    ShippingProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  name       String
-  countries  String
-  rates      ShippingRate[]
+  id        String          @id @default(cuid())
+  profileId String
+  profile   ShippingProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name      String
+  countries String
+  rates     ShippingRate[]
 }
 
 model ShippingRate {
@@ -477,54 +481,77 @@ model DeliveryCompany {
   assignments        DeliveryAssignment[]
   coverage           DeliveryCoverage[]
   orders             Order[]
+  walletTxns         WalletTransaction[]
+  payouts            Payout[]
 }
 
 model DeliveryCoverage {
-  id          String          @id @default(cuid())
-  companyId   String
-  company     DeliveryCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  county      String
-  city        String?
-  area        String?
-  fee         Float           @default(0)
-  expressFee  Float?
-  etaDays     Int             @default(1)
-  isActive    Boolean         @default(true)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id         String          @id @default(cuid())
+  companyId  String
+  company    DeliveryCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  county     String
+  city       String?
+  area       String?
+  fee        Float           @default(0)
+  expressFee Float?
+  etaDays    Int             @default(1)
+  isActive   Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
 
   @@index([companyId])
 }
 
+model StoreDelivery {
+  id         String   @id @default(cuid())
+  sellerId   String
+  seller     Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  name       String
+  phone      String?
+  county     String
+  city       String?
+  area       String?
+  fee        Float    @default(0)
+  expressFee Float?
+  etaDays    Int      @default(1)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  orders     Order[]
+
+  @@index([sellerId])
+  @@index([county])
+}
+
 model DeliveryRider {
-  id              String           @id @default(cuid())
-  companyId       String
-  company         DeliveryCompany  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  name            String
-  phone           String
-  email           String?
-  isActive        Boolean          @default(true)
-  currentLat      Float?
-  currentLng      Float?
-  lastLocationAt  DateTime?
-  assignments     DeliveryAssignment[]
-  createdAt       DateTime         @default(now())
+  id             String               @id @default(cuid())
+  companyId      String
+  company        DeliveryCompany      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name           String
+  phone          String
+  email          String?
+  isActive       Boolean              @default(true)
+  currentLat     Float?
+  currentLng     Float?
+  lastLocationAt DateTime?
+  assignments    DeliveryAssignment[]
+  createdAt      DateTime             @default(now())
 }
 
 model DeliveryAssignment {
-  id                String           @id @default(cuid())
+  id                String          @id @default(cuid())
   orderId           String
-  order             Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   sellerId          String
-  seller            Seller           @relation(fields: [sellerId], references: [id])
+  seller            Seller          @relation(fields: [sellerId], references: [id])
   deliveryCompanyId String
-  deliveryCompany   DeliveryCompany  @relation(fields: [deliveryCompanyId], references: [id])
+  deliveryCompany   DeliveryCompany @relation(fields: [deliveryCompanyId], references: [id])
   riderId           String?
-  rider             DeliveryRider?   @relation(fields: [riderId], references: [id])
+  rider             DeliveryRider?  @relation(fields: [riderId], references: [id])
   orderItem         OrderItem?
-  status            String           @default("pending_accept")
-  deliverySpeed     String           @default("standard")
-  deliveryFee       Float            @default(0)
+  status            String          @default("pending_accept")
+  deliverySpeed     String          @default("standard")
+  deliveryFee       Float           @default(0)
   pickupAddress     String?
   deliveryAddress   String?
   handoverAt        DateTime?
@@ -533,27 +560,27 @@ model DeliveryAssignment {
   riderLat          Float?
   riderLng          Float?
   etaMinutes        Int?
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 }
 
 model StoreAdvertisement {
-  id            String    @id @default(cuid())
-  sellerId      String
-  seller        Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  title         String
-  image         String?
-  link          String?
-  placement     String    @default("homepage_banner")
-  durationDays  Int       @default(7)
-  amount        Float     @default(0)
-  status        String    @default("pending")
-  adminNote     String?
-  paidAt        DateTime?
-  startsAt      DateTime?
-  endsAt        DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id           String    @id @default(cuid())
+  sellerId     String
+  seller       Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  title        String
+  image        String?
+  link         String?
+  placement    String    @default("homepage_banner")
+  durationDays Int       @default(7)
+  amount       Float     @default(0)
+  status       String    @default("pending")
+  adminNote    String?
+  paidAt       DateTime?
+  startsAt     DateTime?
+  endsAt       DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 // ─── PAYMENTS & WALLET ───────────────────────────────────────
@@ -569,18 +596,18 @@ model PaymentMethod {
 }
 
 model Transaction {
-  id          String   @id @default(cuid())
-  orderId     String?
-  customerId  String?
-  sellerId    String?
-  type        String
-  method      String
-  amount      Float
-  currency    String   @default("USD")
-  status      String   @default("pending")
-  reference   String?
-  meta        String?
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  orderId    String?
+  customerId String?
+  sellerId   String?
+  type       String
+  method     String
+  amount     Float
+  currency   String   @default("USD")
+  status     String   @default("pending")
+  reference  String?
+  meta       String?
+  createdAt  DateTime @default(now())
 }
 
 /// Double-entry style ledger used for invoices, receipts, refunds, and
@@ -605,27 +632,47 @@ model FinancialRecord {
 }
 
 model WalletTransaction {
-  id          String    @id @default(cuid())
-  customerId  String?
-  customer    Customer? @relation(fields: [customerId], references: [id])
-  sellerId    String?
-  type        String
-  amount      Float
-  balance     Float
-  description String?
-  reference   String?
-  createdAt   DateTime  @default(now())
+  id                String           @id @default(cuid())
+  customerId        String?
+  customer          Customer?        @relation(fields: [customerId], references: [id])
+  sellerId          String?
+  seller            Seller?          @relation(fields: [sellerId], references: [id])
+  deliveryCompanyId String?
+  deliveryCompany   DeliveryCompany? @relation(fields: [deliveryCompanyId], references: [id])
+  orderId           String?
+  type              String
+  amount            Float
+  balance           Float
+  description       String?
+  reference         String?
+  createdAt         DateTime         @default(now())
+
+  @@index([orderId])
+  @@index([reference])
 }
 
 model Payout {
-  id        String   @id @default(cuid())
-  sellerId  String
-  seller    Seller   @relation(fields: [sellerId], references: [id])
-  amount    Float
-  method    String
-  status    String   @default("pending")
-  notes     String?
-  createdAt DateTime @default(now())
+  id                String           @id @default(cuid())
+  sellerId          String?
+  seller            Seller?          @relation(fields: [sellerId], references: [id])
+  deliveryCompanyId String?
+  deliveryCompany   DeliveryCompany? @relation(fields: [deliveryCompanyId], references: [id])
+  amount            Float
+  feeAmount         Float            @default(0)
+  netAmount         Float?
+  method            String           @default("mtn_mobile_money")
+  provider          String?
+  phone             String?
+  reference         String?
+  status            String           @default("pending")
+  notes             String?
+  failureReason     String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @default(now()) @updatedAt
+
+  @@index([sellerId])
+  @@index([deliveryCompanyId])
+  @@index([status])
 }
 
 // ─── MARKETING ───────────────────────────────────────────────
@@ -891,24 +938,24 @@ model NewsletterSubscriber {
 }
 
 model PasswordResetToken {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
   userType  String
   userId    String
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   @@index([userType, userId])
 }
 
 model EmailVerificationToken {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
   customerId String
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
 
   @@index([customerId])
 }
@@ -929,20 +976,20 @@ model StockAlert {
 // ─── SHOP ASSISTANT (chat + behavior) ─────────────────────────
 
 model VisitorProfile {
-  id          String   @id @default(cuid())
-  visitorKey  String   @unique
-  customerId  String?  @unique
-  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  interests   String?
-  lastSeenAt  DateTime @default(now())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String    @id @default(cuid())
+  visitorKey String    @unique
+  customerId String?   @unique
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  interests  String?
+  lastSeenAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([customerId])
 }
 
 model UserInteraction {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   visitorKey String
   customerId String?
   customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
@@ -952,7 +999,7 @@ model UserInteraction {
   categoryId String?
   path       String?
   metadata   String?
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
 
   @@index([visitorKey, createdAt])
   @@index([customerId, createdAt])
@@ -983,16 +1030,16 @@ model ChatMessage {
 }
 
 model ChatCheckoutIntent {
-  id            String   @id
-  visitorKey    String
-  customerId    String?
-  quotePayload  String
-  status        String   @default("pending")
-  orderId       String?
-  orderCode     String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  expiresAt     DateTime
+  id           String   @id
+  visitorKey   String
+  customerId   String?
+  quotePayload String
+  status       String   @default("pending")
+  orderId      String?
+  orderCode    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  expiresAt    DateTime
 
   @@index([visitorKey, createdAt])
 }

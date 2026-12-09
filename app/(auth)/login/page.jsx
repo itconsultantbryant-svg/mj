@@ -19,7 +19,7 @@ const ROLES = {
     label: "Customer",
     icon: ShoppingBag,
     provider: "customer-login",
-    callback: "/dashboard",
+    callback: "/",
     identifierLabel: "Email or phone number",
     placeholder: "you@example.com or +231…",
     registerHref: "/register",

@@ -84,10 +84,15 @@ export function FinanceManager() {
   const refunds = data?.refunds || [];
   const arrivalFees = records.filter((r) => r.type === "delivery_fee_on_arrival");
   const pendingArrival = arrivalFees.filter((r) => r.status === "pending_reconciliation");
+  const platformFees = records.filter((r) => r.type === "platform_fee");
+  const platformFeeTotal = platformFees.reduce((sum, r) => {
+    if (["reversed", "written_off", "failed"].includes(r.status)) return sum;
+    return sum + Number(r.amountCents || 0);
+  }, 0);
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Financial records</CardTitle>
@@ -95,6 +100,15 @@ export function FinanceManager() {
           <CardContent>
             <p className="text-2xl font-bold">{records.length}</p>
             <p className="text-xs text-muted-foreground">Invoices, receipts, and reconciliation entries</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Withdrawal fees retained</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">{money(platformFeeTotal, "USD")}</p>
+            <p className="text-xs text-muted-foreground">{platformFees.length} seller payout fee entries</p>
           </CardContent>
         </Card>
         <Card>

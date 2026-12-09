@@ -2,12 +2,14 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { requireSessionRoles } from "@/lib/api-auth";
+import { PayoutError, requestWithdrawal } from "@/lib/payouts";
 
 export const dynamic = "force-dynamic";
 
 const schema = z.object({
   amount: z.coerce.number().positive(),
-  method: z.enum(["bank", "paypal", "stripe", "wire"]).default("bank"),
+  method: z.enum(["mtn_mobile_money", "orange_money"]).default("mtn_mobile_money"),
+  phone: z.string().trim().min(9).max(50),
   notes: z.string().max(1000).optional().nullable(),
 });
 
@@ -27,38 +29,30 @@ export async function POST(request) {
   if (!gate.ok) return gate.response;
 
   try {
-    const body = await request.json();
-    const parsed = schema.safeParse(body);
-    if (!parsed.success) return jsonError("Validation failed", parsed.error.flatten().fieldErrors, 422);
-
-    const seller = await prisma.seller.findUnique({
-      where: { id: gate.session.user.id },
-      select: { walletBalance: true },
-    });
-    if (!seller) return jsonError("Seller not found", [], 404);
-
-    if (parsed.data.amount > seller.walletBalance) {
-      return jsonError("Requested amount exceeds wallet balance", [], 422);
+    const parsed = schema.safeParse(await request.json());
+    if (!parsed.success) {
+      return jsonError("Validation failed", parsed.error.flatten().fieldErrors, 422);
     }
 
-    const minSetting = await prisma.setting.findUnique({ where: { key: "min_payout_amount" } });
-    const min = Number(minSetting?.value ?? "20");
-    if (parsed.data.amount < min) {
-      return jsonError(`Minimum payout is $${min}`, [], 422);
-    }
-
-    const created = await prisma.payout.create({
-      data: {
-        sellerId: gate.session.user.id,
-        amount: parsed.data.amount,
-        method: parsed.data.method,
-        status: "pending",
-        notes: parsed.data.notes?.trim() || null,
-      },
+    const payout = await requestWithdrawal({
+      role: "seller",
+      accountId: gate.session.user.id,
+      amount: parsed.data.amount,
+      method: parsed.data.method,
+      phone: parsed.data.phone,
+      notes: parsed.data.notes,
     });
-    return jsonSuccess(created, {}, 201);
-  } catch (e) {
-    console.error(e);
-    return jsonError("Server error", [], 500);
+
+    return jsonSuccess({
+      payout,
+      message:
+        payout?.status === "completed"
+          ? "Withdrawal sent to your mobile money account"
+          : "Withdrawal submitted and is being confirmed by the provider",
+    });
+  } catch (error) {
+    if (error instanceof PayoutError) return jsonError(error.message, [], error.status);
+    console.error("[seller-payout]", error);
+    return jsonError("Could not process withdrawal", [], 500);
   }
 }

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
 import { parseStringArray } from "@/lib/json";
 import { catalogProductVisibilityWhere } from "@/lib/storefront-catalog";
 import { HomePageView } from "@/components/storefront/home-page-view";
@@ -24,6 +25,8 @@ function mapProductForHome(p) {
 
 export default async function HomePage() {
   const visible = catalogProductVisibilityWhere();
+  const session = await auth();
+  const isLoggedIn = session?.user?.role === "customer";
 
   const [banners, sponsoredAds, featured, trending, newArrivals, categories, brands, sellers] = await Promise.all([
     prisma.banner.findMany({
@@ -121,6 +124,8 @@ export default async function HomePage() {
       newArrivals={newArrivals.map(mapProductForHome)}
       brands={brands}
       sellers={sellerRows}
+      isLoggedIn={isLoggedIn}
+      viewerName={isLoggedIn ? session?.user?.name || "" : null}
     />
   );
 }

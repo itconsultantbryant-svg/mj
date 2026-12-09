@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, MapPinned, Settings2, Truck, Users } from "lucide-react";
+import { LayoutDashboard, MapPinned, Settings2, Truck, Users, Wallet } from "lucide-react";
 import { PortalShell } from "@/components/shared/portal-shell";
 
 const links = [
   { href: "/delivery/dashboard", label: "Dashboard", Icon: LayoutDashboard },
   { href: "/delivery/assignments", label: "Deliveries", Icon: Truck },
   { href: "/delivery/riders", label: "Riders", Icon: Users },
+  { href: "/delivery/wallet", label: "Wallet", Icon: Wallet },
   { href: "/delivery/settings", label: "Pricing & coverage", Icon: MapPinned },
 ];
 

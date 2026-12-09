@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSellerAccess } from "@/lib/seller-access";
 import { SellerOnboardingForm } from "@/components/seller/seller-onboarding-form";
+import { StoreDeliveryManager } from "@/components/seller/store-delivery-manager";
 import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,7 @@ export default async function SellerOnboardingPage() {
       ) : null}
 
       <SellerOnboardingForm seller={seller} access={access} />
+      <StoreDeliveryManager />
     </div>
   );
 }

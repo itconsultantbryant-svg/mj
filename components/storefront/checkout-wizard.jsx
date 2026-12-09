@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCartStore } from "@/store/cart-store";
+import { useDeliveryLocation } from "@/hooks/use-delivery-location";
 import { toast } from "sonner";
 
 const STEPS = ["Delivery", "Payment", "Review"];
@@ -321,7 +322,8 @@ export function CheckoutWizard() {
     county: "",
   });
   const [deliveryCompanies, setDeliveryCompanies] = useState([]);
-  const [deliveryCompanyId, setDeliveryCompanyId] = useState("");
+  const [storeDeliveries, setStoreDeliveries] = useState([]);
+  const [deliveryOption, setDeliveryOption] = useState("");
   const [deliverySpeed, setDeliverySpeed] = useState(/** @type {"standard"|"express"} */ ("standard"));
   const [paymentMethod, setPaymentMethod] = useState(
     /** @type {"cod"|"bank"|"stripe"|"paypal"|"wallet"|"winlib_card"|"mtn_mobile_money"|"orange_money"} */ ("cod"),
@@ -377,13 +379,22 @@ export function CheckoutWizard() {
 
   const subtotal = getSubtotal();
   const discount = getDiscount();
-  const selectedDeliveryCompany = deliveryCompanies.find((c) => c.id === deliveryCompanyId);
+  const { location: detectedLocation, detecting: detectingLocation } = useDeliveryLocation();
+  const [deliveryKind, deliveryOptionId] = deliveryOption.split(":");
+  const isStoreDelivery = deliveryKind === "store";
+  const selectedDeliveryCompany = isStoreDelivery
+    ? storeDeliveries.find((entry) => entry.id === deliveryOptionId)
+    : deliveryCompanies.find((entry) => entry.id === deliveryOptionId);
   const carrierFee =
     deliveryType === "pickup" || !selectedDeliveryCompany
       ? 0
       : deliverySpeed === "express"
         ? selectedDeliveryCompany.expressFee
         : selectedDeliveryCompany.standardFee;
+  const sellerIdsKey = useMemo(
+    () => [...new Set(items.map((item) => item.sellerId).filter(Boolean))].join(","),
+    [items],
+  );
   const deliveryCharge =
     deliveryType === "pickup" ? 0 : (subtotal - discount >= 50 ? 0 : 5.99) + (carrierFee || 0);
   const total = Math.max(0, subtotal - discount + deliveryCharge);
@@ -429,15 +440,41 @@ export function CheckoutWizard() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/delivery-companies")
+    if (!detectedLocation.county && !detectedLocation.city) return;
+    setAddr((current) => ({
+      ...current,
+      city: current.city.trim() ? current.city : detectedLocation.city || "",
+      county: current.county.trim() ? current.county : detectedLocation.county || "",
+      country: current.country.trim() ? current.country : detectedLocation.country || "Liberia",
+    }));
+  }, [detectedLocation.county, detectedLocation.city, detectedLocation.country]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (sellerIdsKey) params.set("sellerIds", sellerIdsKey);
+    if (detectedLocation.county) params.set("county", detectedLocation.county);
+    if (detectedLocation.city) params.set("city", detectedLocation.city);
+
+    fetch(`/api/delivery-options?${params.toString()}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => {
-        const list = j?.data || [];
-        setDeliveryCompanies(list);
-        if (list.length > 0) setDeliveryCompanyId((cur) => cur || list[0].id);
+        const companies = j?.data?.companies || [];
+        const stores = j?.data?.storeDeliveries || [];
+        setDeliveryCompanies(companies);
+        setStoreDeliveries(stores);
+        setDeliveryOption((current) => {
+          const [kind, id] = String(current || "").split(":");
+          if (kind === "company" && companies.some((c) => c.id === id)) return current;
+          if (kind === "store" && stores.some((s) => s.id === id)) return current;
+          const covering = companies.find((c) => c.coversLocation);
+          if (covering) return `company:${covering.id}`;
+          if (companies[0]) return `company:${companies[0].id}`;
+          if (stores[0]) return `store:${stores[0].id}`;
+          return "";
+        });
       })
       .catch(() => {});
-  }, []);
+  }, [sellerIdsKey, detectedLocation.county, detectedLocation.city]);
 
   useEffect(() => {
     fetch("/api/payment-methods")
@@ -555,7 +592,10 @@ export function CheckoutWizard() {
         body: JSON.stringify({
           deliveryType,
           pickupPointId: deliveryType === "pickup" ? pickupPointId : null,
-          deliveryCompanyId: deliveryType === "shipping" ? deliveryCompanyId || null : null,
+          deliveryCompanyId:
+            deliveryType === "shipping" && !isStoreDelivery ? deliveryOptionId || null : null,
+          storeDeliveryId:
+            deliveryType === "shipping" && isStoreDelivery ? deliveryOptionId || null : null,
           deliverySpeed: deliveryType === "shipping" ? deliverySpeed : "standard",
           paymentMethod,
           shippingAddress: addr,
@@ -876,22 +916,53 @@ export function CheckoutWizard() {
                         </div>
                       </div>
                       <div className="space-y-3 rounded-lg border p-4">
-                        <p className="text-sm font-medium">Delivery company</p>
-                        {deliveryCompanies.length === 0 ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm font-medium">Delivery company</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {detectingLocation
+                              ? "Detecting your location…"
+                              : detectedLocation.county
+                                ? `Auto-selected for ${detectedLocation.city ? `${detectedLocation.city}, ` : ""}${detectedLocation.county}`
+                                : "Choose where you are delivering to"}
+                          </p>
+                        </div>
+                        {deliveryCompanies.length === 0 && storeDeliveries.length === 0 ? (
                           <p className="text-sm text-muted-foreground">No delivery partners available yet.</p>
                         ) : (
                           <select
                             className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                            value={deliveryCompanyId}
-                            onChange={(e) => setDeliveryCompanyId(e.target.value)}
+                            value={deliveryOption}
+                            onChange={(e) => setDeliveryOption(e.target.value)}
                           >
-                            {deliveryCompanies.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name} — Standard ${c.standardFee?.toFixed(2)} / Express ${c.expressFee?.toFixed(2)}
-                              </option>
-                            ))}
+                            {deliveryCompanies.length > 0 ? (
+                              <optgroup label="Delivery partners">
+                                {deliveryCompanies.map((c) => (
+                                  <option key={`company:${c.id}`} value={`company:${c.id}`}>
+                                    {c.name} — Standard ${Number(c.standardFee || 0).toFixed(2)} / Express $
+                                    {Number(c.expressFee || 0).toFixed(2)}
+                                    {c.coversLocation === false ? " (nearest available)" : ""}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ) : null}
+                            {storeDeliveries.length > 0 ? (
+                              <optgroup label="Store delivery">
+                                {storeDeliveries.map((s) => (
+                                  <option key={`store:${s.id}`} value={`store:${s.id}`}>
+                                    {s.name} — Standard ${Number(s.standardFee || 0).toFixed(2)} / Express $
+                                    {Number(s.expressFee || 0).toFixed(2)}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            ) : null}
                           </select>
                         )}
+                        {detectedLocation.county ? (
+                          <p className="text-[11px] text-muted-foreground">
+                            Delivery location is auto-filled from your current location. You can change it in
+                            the location bar above or by editing the city and county fields.
+                          </p>
+                        ) : null}
                         <div className="flex gap-4 text-sm">
                           <label className="flex items-center gap-2">
                             <input

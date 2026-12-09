@@ -21,6 +21,7 @@ import { VISITOR_COOKIE } from "@/lib/chat/visitor";
 import { recordPurchaseFromOrder, getOrderItemsForTracking } from "@/lib/chat/purchase";
 import { generateDeliveryOtp } from "@/lib/marketplace-statuses";
 import { recordOrderFinancials, recordSettledPayment } from "@/lib/finance";
+import { settleOrderWallets } from "@/lib/order-settlement";
 import { debitWallet } from "@/lib/wallet";
 
 export const dynamic = "force-dynamic";
@@ -82,6 +83,7 @@ export async function POST(request) {
       deliveryType,
       pickupPointId,
       deliveryCompanyId,
+      storeDeliveryId,
       deliverySpeed,
       deliveryFeeOnArrival,
     } = parsed.data;
@@ -194,16 +196,33 @@ export async function POST(request) {
 
         let deliveryFee = 0;
         let resolvedDeliveryCompanyId = null;
+        let resolvedStoreDeliveryId = null;
         // Fee-on-arrival is never prepaid. Even if a provider is supplied, its
         // fee is recorded for later reconciliation rather than charged now.
-        if (!isPickup && !deliveryFeeOnArrival && deliveryCompanyId) {
-          const company = await tx.deliveryCompany.findFirst({
-            where: { id: deliveryCompanyId, isActive: true, verificationStatus: "approved" },
-          });
-          if (!company) throw new Error("DELIVERY_COMPANY_INVALID");
-          resolvedDeliveryCompanyId = company.id;
-          deliveryFee =
-            deliverySpeed === "express" ? company.expressFee : company.standardFee;
+        if (!isPickup && !deliveryFeeOnArrival) {
+          if (deliveryCompanyId) {
+            const company = await tx.deliveryCompany.findFirst({
+              where: { id: deliveryCompanyId, isActive: true, verificationStatus: "approved" },
+            });
+            if (!company) throw new Error("DELIVERY_COMPANY_INVALID");
+            resolvedDeliveryCompanyId = company.id;
+            deliveryFee =
+              deliverySpeed === "express" ? company.expressFee : company.standardFee;
+          } else if (storeDeliveryId) {
+            const storeDelivery = await tx.storeDelivery.findFirst({
+              where: { id: storeDeliveryId, isActive: true },
+            });
+            if (!storeDelivery) throw new Error("STORE_DELIVERY_INVALID");
+            const storeSellerIds = new Set(orderLines.map((line) => line.sellerId).filter(Boolean));
+            if (!storeSellerIds.has(storeDelivery.sellerId)) {
+              throw new Error("STORE_DELIVERY_INVALID");
+            }
+            resolvedStoreDeliveryId = storeDelivery.id;
+            deliveryFee =
+              deliverySpeed === "express"
+                ? (storeDelivery.expressFee ?? storeDelivery.fee)
+                : storeDelivery.fee;
+          }
         }
 
         const baseShipping =
@@ -246,6 +265,7 @@ export async function POST(request) {
             isPickup,
             pickupPointId: resolvedPickupPointId,
             deliveryCompanyId: resolvedDeliveryCompanyId,
+            storeDeliveryId: resolvedStoreDeliveryId,
             deliverySpeed: isPickup ? null : deliverySpeed || "standard",
             deliveryFee,
             landmark: shippingAddress?.landmark?.trim() || null,
@@ -346,6 +366,12 @@ export async function POST(request) {
               data: { stockQuantity: { decrement: sd.qty } },
             });
           }
+        }
+
+        if (isWallet) {
+          // recordSettledPayment ran before the order lines existed, so settle
+          // again now that seller earnings are on the order. Idempotent.
+          await settleOrderWallets(tx, order.id);
         }
 
         if (customerId) {
@@ -659,6 +685,7 @@ export async function POST(request) {
         INSUFFICIENT_STOCK: "Not enough stock for one or more items",
         PICKUP_POINT_INVALID: "Selected pickup location is not available",
         DELIVERY_COMPANY_INVALID: "Selected delivery company is not available",
+        STORE_DELIVERY_INVALID: "Selected store delivery option is not available",
         INSUFFICIENT_WALLET: "Insufficient wallet balance",
         "Insufficient wallet balance": "Insufficient wallet balance",
         WALLET_REQUIRES_LOGIN: "Sign in to use wallet payment",

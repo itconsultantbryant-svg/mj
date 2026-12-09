@@ -1318,7 +1318,7 @@ export function ShopAssistant() {
           role="status"
           aria-live="polite"
           className={cn(
-            "fixed bottom-24 right-6 z-50 w-[min(calc(100vw-3rem),20rem)] rounded-2xl border border-border bg-card p-3 shadow-xl",
+            "fixed bottom-36 right-4 z-50 w-[min(calc(100vw-2rem),20rem)] rounded-2xl border border-border bg-card p-3 shadow-xl md:bottom-24 md:right-6",
             !reducedMotion && "animate-in fade-in slide-in-from-bottom-2 duration-300"
           )}
         >
@@ -1346,7 +1346,7 @@ export function ShopAssistant() {
         type="button"
         onClick={openAssistant}
         className={cn(
-          "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition duration-300",
+          "fixed bottom-20 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition duration-300 md:bottom-6 md:right-6",
           "bg-primary text-primary-foreground hover:scale-105 hover:shadow-xl",
           open && "scale-0 opacity-0 pointer-events-none"
         )}
@@ -1362,7 +1362,7 @@ export function ShopAssistant() {
 
       <div
         className={cn(
-          "fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xl ring-1 ring-black/5 transition-all duration-300",
+          "fixed bottom-20 right-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xl ring-1 ring-black/5 transition-all duration-300 md:bottom-6 md:right-6",
           expanded
             ? "h-[min(88vh,46rem)] w-[min(100vw-1.5rem,54rem)]"
             : "w-[min(100vw-1.5rem,24rem)] sm:w-96",

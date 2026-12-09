@@ -176,7 +176,7 @@ export function ProductPurchaseBlock({
   return (
     <div className="grid gap-8 lg:grid-cols-2 lg:gap-10 xl:gap-12">
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <div className="overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/30 p-3 shadow-xl ring-1 ring-black/5">
+        <div className="overflow-hidden rounded-3xl border border-[#eadfd7] bg-white p-3 shadow-[0_24px_60px_-44px_rgba(15,21,42,0.55)]">
           <ProductImageGallery
             images={displayImages}
             productName={product.name}
@@ -185,25 +185,25 @@ export function ProductPurchaseBlock({
           />
         </div>
         {displayImages.length > 1 ? (
-          <p className="mt-3 text-center text-xs text-muted-foreground">
+          <p className="mt-3 text-center text-xs text-[#0f152a]/50">
             {displayImages.length} photos · swipe or use arrows to browse
           </p>
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-lg ring-1 ring-primary/5 sm:p-8">
-        <p className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
+      <div className="rounded-3xl border border-[#eadfd7] bg-white p-6 shadow-[0_24px_60px_-46px_rgba(15,21,42,0.55)] sm:p-8">
+        <p className="inline-flex rounded-full bg-[#c30b1d]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#c30b1d]">
           {seller?.shopName || "Marketplace seller"}
         </p>
         <p className="sr-only">{product.name}</p>
 
         {brand?.name ? (
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className="mt-3 text-sm text-[#0f152a]/55">
             Brand:{" "}
             {brand.slug ? (
               <Link
                 href={`/products?brand=${encodeURIComponent(brand.slug)}`}
-                className="font-medium text-primary hover:underline"
+                className="font-medium text-[#c30b1d] hover:underline"
               >
                 {brand.name}
               </Link>
@@ -213,12 +213,14 @@ export function ProductPurchaseBlock({
           </p>
         ) : null}
 
-        <div className="mt-5 flex flex-wrap items-baseline gap-3 rounded-2xl border border-primary/10 bg-gradient-to-r from-primary/5 to-accent/10 px-5 py-4">
-          <span className="text-4xl font-bold text-primary sm:text-5xl">${price.toFixed(2)}</span>
+        <div className="mt-5 flex flex-wrap items-baseline gap-3 rounded-2xl bg-[#fbf7f3] px-5 py-4">
+          <span className="font-display text-4xl font-bold tracking-tight text-[#0f152a] sm:text-5xl">
+            ${price.toFixed(2)}
+          </span>
           {comparePrice && comparePrice > price ? (
             <>
-              <span className="text-lg text-muted-foreground line-through">${comparePrice.toFixed(2)}</span>
-              <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
+              <span className="text-lg text-[#0f152a]/40 line-through">${comparePrice.toFixed(2)}</span>
+              <span className="rounded-full bg-[#c30b1d] px-3 py-1 text-xs font-bold text-white">
                 Save ${(comparePrice - price).toFixed(2)}
               </span>
             </>
@@ -248,24 +250,24 @@ export function ProductPurchaseBlock({
           <p className="mt-3">
             <Link
               href={`/shop/${seller.shopSlug}`}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#c30b1d] hover:underline"
             >
               Visit seller store →
             </Link>
           </p>
         ) : null}
 
-        <ul className="mt-6 grid gap-3 rounded-xl border border-border/60 bg-muted/25 p-4 text-sm sm:grid-cols-3">
-          <li className="flex items-center gap-2 text-muted-foreground">
-            <Truck className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+        <ul className="mt-6 grid gap-3 rounded-2xl border border-[#efe4dc] bg-[#fbf7f3] p-4 text-sm sm:grid-cols-3">
+          <li className="flex items-center gap-2 text-[#0f152a]/65">
+            <Truck className="h-4 w-4 shrink-0 text-[#c30b1d]" aria-hidden />
             Fast delivery
           </li>
-          <li className="flex items-center gap-2 text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <li className="flex items-center gap-2 text-[#0f152a]/65">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#c30b1d]" aria-hidden />
             Secure checkout
           </li>
-          <li className="flex items-center gap-2 text-muted-foreground">
-            <RotateCcw className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <li className="flex items-center gap-2 text-[#0f152a]/65">
+            <RotateCcw className="h-4 w-4 shrink-0 text-[#c30b1d]" aria-hidden />
             Easy returns
           </li>
         </ul>
@@ -289,12 +291,12 @@ export function ProductPurchaseBlock({
                           disabled={!match}
                           onClick={() => selectAttribute(key, val)}
                           className={cn(
-                            "min-h-10 rounded-md border px-4 py-2 text-sm font-medium transition duration-200",
+                            "min-h-10 rounded-full border px-4 py-2 text-sm font-medium transition duration-200",
                             isSelected
-                              ? "border-primary bg-primary text-primary-foreground"
+                              ? "border-[#0f152a] bg-[#0f152a] text-white"
                               : available
-                                ? "border-input bg-background hover:border-primary/50"
-                                : "border-input bg-muted text-muted-foreground line-through opacity-60"
+                                ? "border-[#e8dcd3] bg-white text-[#0f152a] hover:border-[#c30b1d]/50"
+                                : "border-[#e8dcd3] bg-[#f7f2ee] text-[#0f152a]/40 line-through opacity-70"
                           )}
                         >
                           {val}
@@ -330,11 +332,16 @@ export function ProductPurchaseBlock({
               disabled={outOfStock}
               type="button"
               onClick={addToCart}
-              className="min-h-12 flex-1 bg-accent font-semibold text-accent-foreground shadow-md hover:bg-[#E11A26]/90 sm:flex-none sm:px-8"
+              className="min-h-12 flex-1 rounded-full bg-[#c30b1d] font-semibold text-white shadow-[0_14px_30px_-14px_rgba(195,11,29,0.8)] hover:bg-[#a60d1d] sm:flex-none sm:px-8"
             >
               Add to cart · ${price.toFixed(2)}
             </Button>
-            <Button size="lg" variant="outline" className="min-h-12 border-primary/30" asChild>
+            <Button
+              size="lg"
+              variant="outline"
+              className="min-h-12 rounded-full border-[#0f152a]/25 bg-white px-6 font-semibold text-[#0f152a] hover:bg-[#fbf7f3]"
+              asChild
+            >
               <a href="/checkout">Buy now</a>
             </Button>
           </div>

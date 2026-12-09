@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { LogOut } from "lucide-react";
+import { LogOut, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { cn } from "@/lib/utils";
@@ -71,6 +71,13 @@ export function PortalShell({
               </Link>
             );
           })}
+          <Link
+            href="/"
+            className="mt-2 flex items-center gap-3 rounded-xl border border-dashed border-primary/25 px-3 py-2.5 text-sm font-medium text-primary transition hover:bg-primary/5"
+          >
+            <Store className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">Go to marketplace</span>
+          </Link>
         </nav>
 
         {footer ? <div className="border-t border-primary/10 p-3">{footer}</div> : null}
@@ -87,6 +94,12 @@ export function PortalShell({
             </div>
             <div className="flex items-center gap-2">
               {headerActions}
+              <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+                <Link href="/">
+                  <Store className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  Marketplace
+                </Link>
+              </Button>
               <Button
                 variant="outline"
                 size="sm"

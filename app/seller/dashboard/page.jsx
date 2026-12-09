@@ -82,6 +82,9 @@ export default async function SellerDashboardPage() {
           <p className="mt-1 text-sm text-muted-foreground">Overview of your shop performance.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/">Go to marketplace</Link>
+          </Button>
           <Button asChild variant="outline" size="sm">
             <Link href="/seller/orders">All orders</Link>
           </Button>

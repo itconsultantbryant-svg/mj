@@ -8,7 +8,6 @@ import { ProductReviewForm } from "@/components/storefront/product-review-form";
 import { RecentlyViewedTracker } from "@/components/storefront/recently-viewed-tracker";
 import { RecentlyViewedRail } from "@/components/storefront/recently-viewed-rail";
 import { ProductCard } from "@/components/storefront/product-card";
-import { StorefrontHeroBackdrop } from "@/components/storefront/storefront-hero-backdrop";
 import { catalogProductVisibilityWhere } from "@/lib/storefront-catalog";
 import { totalVariantStock } from "@/lib/variant-options";
 
@@ -139,39 +138,44 @@ export default async function ProductDetailPage({ params }) {
   };
 
   return (
-    <div className="relative overflow-hidden">
-      <StorefrontHeroBackdrop contentClassName="py-8 sm:py-10">
-        <nav className="flex flex-wrap items-center gap-1 text-sm text-white/75" aria-label="Breadcrumb">
-          <Link href="/" className="rounded-md px-1 transition hover:text-white">
-            Home
-          </Link>
-          <span className="text-white/40">/</span>
-          <Link href="/products" className="rounded-md px-1 transition hover:text-white">
-            Products
-          </Link>
-          {product.category?.slug ? (
-            <>
-              <span className="text-white/40">/</span>
-              <Link href={`/category/${product.category.slug}`} className="rounded-md px-1 transition hover:text-white">
-                {product.category.name}
-              </Link>
-            </>
+    <div className="market-cream text-[#0f152a]">
+      <section className="border-b border-[#eadfd7] bg-[#fefaf7]">
+        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+          <nav className="flex flex-wrap items-center gap-1 text-xs text-[#0f152a]/55" aria-label="Breadcrumb">
+            <Link href="/" className="rounded-md px-1 transition hover:text-[#c30b1d]">
+              Home
+            </Link>
+            <span className="text-[#0f152a]/30">/</span>
+            <Link href="/products" className="rounded-md px-1 transition hover:text-[#c30b1d]">
+              Products
+            </Link>
+            {product.category?.slug ? (
+              <>
+                <span className="text-[#0f152a]/30">/</span>
+                <Link
+                  href={`/category/${product.category.slug}`}
+                  className="rounded-md px-1 transition hover:text-[#c30b1d]"
+                >
+                  {product.category.name}
+                </Link>
+              </>
+            ) : null}
+          </nav>
+          <h1 className="mt-3 line-clamp-2 max-w-3xl font-display text-2xl font-bold tracking-tight text-[#0f152a] sm:text-3xl">
+            {product.name}
+          </h1>
+          {product.brand?.name ? (
+            <p className="mt-2 text-sm text-[#0f152a]/60">
+              Brand: {product.brand.name}
+              {product.seller?.shopName ? ` · Sold by ${product.seller.shopName}` : ""}
+            </p>
+          ) : product.seller?.shopName ? (
+            <p className="mt-2 text-sm text-[#0f152a]/60">Sold by {product.seller.shopName}</p>
           ) : null}
-        </nav>
-        <h1 className="mt-4 line-clamp-2 max-w-3xl text-2xl font-bold tracking-tight text-white sm:text-3xl">
-          {product.name}
-        </h1>
-        {product.brand?.name ? (
-          <p className="mt-2 text-sm text-white/80">
-            Brand: {product.brand.name}
-            {product.seller?.shopName ? ` · Sold by ${product.seller.shopName}` : ""}
-          </p>
-        ) : product.seller?.shopName ? (
-          <p className="mt-2 text-sm text-white/80">Sold by {product.seller.shopName}</p>
-        ) : null}
-      </StorefrontHeroBackdrop>
+        </div>
+      </section>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <RecentlyViewedTracker
         product={{
           id: product.id,
@@ -196,8 +200,10 @@ export default async function ProductDetailPage({ params }) {
         defaultEmail={session?.user?.email || ""}
       />
 
-      <div className="mt-12 rounded-2xl border border-border/80 bg-card p-6 shadow-sm ring-1 ring-black/5 sm:p-8">
-        <h2 className="text-lg font-semibold">Write a review</h2>
+      <div className="mt-12 rounded-3xl border border-[#eadfd7] bg-white p-6 shadow-sm sm:p-8">
+        <h2 className="font-display text-xl font-bold tracking-tight text-[#0f152a]">
+          Write a review
+        </h2>
         <div className="mt-4 max-w-2xl">
           <ProductReviewForm
             productId={product.id}
@@ -209,9 +215,13 @@ export default async function ProductDetailPage({ params }) {
 
       {related.length > 0 ? (
         <section className="mt-16">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Recommended</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight md:text-3xl">You may also like</h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#c30b1d]">
+            Recommended
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0f152a] md:text-3xl">
+            You may also like
+          </h2>
+          <div className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {related.map((rp) => (
               <ProductCard key={rp.id} product={{ ...rp, images: parseStringArray(rp.images) }} />
             ))}
@@ -219,7 +229,7 @@ export default async function ProductDetailPage({ params }) {
         </section>
       ) : null}
 
-      <section className="mt-16 rounded-2xl border border-border/80 bg-muted/20 p-6 sm:p-8">
+      <section className="mt-16 rounded-3xl border border-[#eadfd7] bg-white/70 p-6 sm:p-8">
         <RecentlyViewedRail excludeId={product.id} title="Recently viewed" />
       </section>
       </div>
