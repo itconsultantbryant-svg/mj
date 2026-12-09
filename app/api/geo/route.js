@@ -7,7 +7,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const USER_AGENT = "MarketJunction/1.0 (+https://market-junction.vercel.app)";
+const USER_AGENT = "MarketJunction/1.0 (+https://marketjunctionlib.store)";
 
 /** @param {Request} request */
 function clientIp(request) {

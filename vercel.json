@@ -4,6 +4,14 @@
   "buildCommand": "node scripts/prepare-prisma.js && npx prisma generate && npm run build",
   "installCommand": "npm install",
   "regions": ["iad1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.marketjunctionlib.store" }],
+      "destination": "https://marketjunctionlib.store/:path*",
+      "permanent": true
+    }
+  ],
   "functions": {
     "app/api/upload/route.js": {
       "maxDuration": 60,
