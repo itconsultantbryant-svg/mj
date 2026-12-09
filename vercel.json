@@ -6,9 +6,9 @@
   "regions": ["iad1"],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "www.marketjunctionlib.store" }],
-      "destination": "https://marketjunctionlib.store/:path*",
+      "destination": "https://marketjunctionlib.store/$1",
       "permanent": true
     }
   ],
