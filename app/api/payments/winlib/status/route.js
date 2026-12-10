@@ -76,7 +76,8 @@ export async function GET(request) {
     }
     paymentStatus = "paid";
   } else if (
-    collection.status === "failed" &&
+    (collection.status === "failed" ||
+      /_PAYMENT_FAILED$/.test(String(collection.failureCode || ""))) &&
     paymentStatus !== "paid" &&
     paymentStatus !== "failed"
   ) {

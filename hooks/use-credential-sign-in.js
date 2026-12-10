@@ -19,7 +19,11 @@ export async function credentialSignIn(providerId, { email, password, callbackUr
   }
 
   if (res?.ok) {
-    window.location.assign(callbackUrl);
+    const target =
+      callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+        ? callbackUrl
+        : "/";
+    window.location.assign(target);
     return { ok: true };
   }
 

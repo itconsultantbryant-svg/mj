@@ -75,10 +75,26 @@ function LoginScreen() {
   });
 
   const config = ROLES[role];
-  const callbackUrl = useMemo(
-    () => searchParams.get("callbackUrl") || config.callback,
-    [searchParams, config.callback],
-  );
+  const callbackUrl = useMemo(() => {
+    const raw = searchParams.get("callbackUrl") || "";
+    const portalDefaults = {
+      admin: "/admin/dashboard",
+      seller: "/seller/dashboard",
+      delivery: "/delivery/dashboard",
+    };
+    const portalPrefixes = {
+      admin: "/admin/",
+      seller: "/seller/",
+      delivery: "/delivery/",
+    };
+    const prefix = portalPrefixes[role];
+    if (prefix) {
+      // A stale customer-intent callback (e.g. /products or /checkout from
+      // the wishlist/account links) must not override the portal home.
+      return raw.startsWith(prefix) ? raw : portalDefaults[role];
+    }
+    return raw.startsWith("/") && !raw.startsWith("//") ? raw : config.callback;
+  }, [searchParams, role, config.callback]);
 
   useEffect(() => {
     if (searchParams.get("verified") === "1") {
