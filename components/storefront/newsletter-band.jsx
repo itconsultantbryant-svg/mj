@@ -1,5 +1,6 @@
 import { Mail } from "lucide-react";
 import { NewsletterForm } from "@/components/storefront/newsletter-form";
+import { FeedbackForm } from "@/components/storefront/feedback-form";
 
 /**
  * Closing newsletter band for guests.
@@ -27,6 +28,7 @@ export function NewsletterBand() {
             <div className="rounded-2xl border border-market-line bg-white/90 p-3.5 shadow-sm backdrop-blur sm:p-4">
               <NewsletterForm />
               <p className="mt-2 text-[10px] text-market-muted">No spam. Unsubscribe anytime.</p>
+              <FeedbackForm />
             </div>
           </div>
         </div>

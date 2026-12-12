@@ -1,5 +1,6 @@
 import path from "node:path";
 import fs from "node:fs/promises";
+import { prisma } from "@/lib/prisma";
 import { findUploadedFile, getPublicRoot, mimeFromExtension } from "@/lib/upload-storage";
 import { isBareUploadFilename, normalizeLegacyUploadPath } from "@/lib/upload-url";
 
@@ -65,6 +66,21 @@ export async function GET(_request, { params }) {
         "X-Media-Path": normalizeLegacyUploadPath(relative),
       },
     });
+  }
+
+  // Database-backed uploads (written when the Vercel filesystem is read-only).
+  try {
+    const stored = await prisma.uploadedFile.findUnique({ where: { filename } });
+    if (stored) {
+      return new Response(stored.data, {
+        headers: {
+          "Content-Type": stored.mime || mimeFromExtension(path.extname(filename)),
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+  } catch {
+    /* fall through to the Render backend / 404 */
   }
 
   const backend = renderBackend();

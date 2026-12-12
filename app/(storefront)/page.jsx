@@ -29,7 +29,7 @@ export default async function HomePage() {
   const isLoggedIn = session?.user?.role === "customer";
   const now = new Date();
 
-  const [banners, sponsoredAds, featured, trending, newArrivals, categories, brands, sellers, flashDeal] =
+  const [banners, sponsoredAds, featured, trending, newArrivals, categories, brands, sellers, flashDeal, liveReviews] =
     await Promise.all([
     prisma.banner.findMany({
       where: { isActive: true, position: "homepage" },
@@ -107,6 +107,19 @@ export default async function HomePage() {
         },
       },
     }),
+    prisma.review.findMany({
+      where: { isApproved: true },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: {
+        id: true,
+        rating: true,
+        title: true,
+        body: true,
+        customer: { select: { name: true } },
+        product: { select: { name: true, slug: true } },
+      },
+    }),
   ]);
 
   const heroBanners = (banners.length ? banners : CAMPAIGN_BANNERS).map((b) => ({
@@ -182,6 +195,15 @@ export default async function HomePage() {
       brands={brands}
       sellers={sellerRows}
       deal={deal}
+      reviews={liveReviews.map((r) => ({
+        id: r.id,
+        rating: r.rating,
+        title: r.title,
+        body: r.body,
+        customerName: r.customer?.name || "Market Junction customer",
+        productName: r.product?.name || null,
+        productSlug: r.product?.slug || null,
+      }))}
       isLoggedIn={isLoggedIn}
       viewerName={isLoggedIn ? session?.user?.name || "" : null}
     />

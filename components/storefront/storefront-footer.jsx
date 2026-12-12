@@ -61,11 +61,11 @@ export function StorefrontFooter() {
             <ul className="space-y-2 text-sm text-white/75">
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 shrink-0 text-white/60" aria-hidden />
-                support@marketjunction.com
+                support@marketjunction.store
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 shrink-0 text-white/60" aria-hidden />
-                +231 770 000 000
+                +231 775 592 486
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 shrink-0 text-white/60" aria-hidden />

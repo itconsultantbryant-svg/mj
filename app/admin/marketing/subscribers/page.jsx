@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { InlineCreateForm } from "@/components/admin/inline-create-form";
+import { NewsletterSendForm } from "@/components/admin/newsletter-send-form";
 import { SimpleToggleButton } from "@/components/admin/simple-toggle-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, Users, Download } from "lucide-react";
@@ -54,6 +55,8 @@ export default async function AdminNewsletterSubscribersPage() {
         <StatCard label="Active" value={active} icon={Mail} />
         <StatCard label="Inactive" value={inactive} icon={Mail} muted />
       </div>
+
+      <NewsletterSendForm />
 
       <div className="rounded-md border bg-card">
         <Table>

@@ -937,6 +937,36 @@ model NewsletterSubscriber {
   createdAt DateTime @default(now())
 }
 
+model UploadedFile {
+  id        String   @id @default(cuid())
+  filename  String   @unique
+  folder    String   @default("uploads")
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([folder])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String?
+  phone     String?
+  subject   String?
+  message   String
+  rating    Int?
+  source    String   @default("home-newsletter")
+  status    String   @default("new")
+  aiReply   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
 model PasswordResetToken {
   id        String    @id @default(cuid())
   tokenHash String    @unique

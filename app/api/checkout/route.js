@@ -478,8 +478,8 @@ export async function POST(request) {
           }
 
           const collection = await waitForWinlibCollection("stripe", created.id, {
-            attempts: 4,
-            delayMs: 700,
+            attempts: 10,
+            delayMs: 1000,
             wantClientSecret: true,
           });
 

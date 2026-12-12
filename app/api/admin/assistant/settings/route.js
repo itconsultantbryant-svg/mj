@@ -19,7 +19,7 @@ const booleans = new Set([
 ]);
 
 const schema = z.object({
-  values: z.record(z.string(), z.union([z.string(), z.boolean()])),
+  values: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])),
 });
 
 export async function GET() {

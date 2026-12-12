@@ -24,6 +24,7 @@ import { LivePicksRail } from "@/components/storefront/live-picks-rail";
  *   sellers: { id: string; shopName: string | null; shopSlug: string; shopLogo: string | null; shopBanner: string | null; productCount: number }[];
  *   sponsoredAds?: { id: string; title: string; image: string | null; link: string; shopName?: string | null; placement: string }[];
  *   deal?: { id: string; title?: string | null; endsAt: string; discount?: number | null; discountType?: string | null; product: Record<string, any> } | null;
+ *   reviews?: { id: string; rating: number; title?: string | null; body?: string | null; customerName: string; productName?: string | null; productSlug?: string | null }[];
  *   isLoggedIn?: boolean;
  *   viewerName?: string | null;
  * }} props
@@ -37,6 +38,7 @@ export function HomePageView({
   brands,
   sellers,
   deal = null,
+  reviews = [],
   isLoggedIn = false,
   viewerName = null,
 }) {
@@ -106,7 +108,7 @@ export function HomePageView({
         </>
       ) : (
         <>
-          <Testimonials />
+          <Testimonials reviews={reviews} />
           <NewsletterBand />
           <section className="border-t border-market-line bg-white py-8 md:py-10">
             <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
