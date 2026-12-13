@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { DeliverySettingsForm } from "@/components/delivery/delivery-settings-form";
+import { DeleteAccountButton } from "@/components/auth/delete-account-button";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Delivery settings" };
@@ -18,6 +19,7 @@ export default async function DeliverySettingsPage() {
         </p>
       </div>
       <DeliverySettingsForm />
+      <DeleteAccountButton endpoint="/api/delivery/account/delete" accountLabel="delivery account" />
     </div>
   );
 }

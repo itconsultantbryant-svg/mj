@@ -41,3 +41,16 @@ next-env.d.ts
 /prisma/*.db
 /prisma/*.db-journal
 /public/uploads/chat/
+
+# --- Mobile signing secrets (never commit) ---
+*.keystore
+*.jks
+keystore.properties
+*.p12
+*.mobileprovision
+ios/App/build/
+android/app/build/
+android/build/
+android/.gradle/
+android/app/src/main/assets/public/
+ios/App/App/public/

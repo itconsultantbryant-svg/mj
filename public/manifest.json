@@ -1,11 +1,17 @@
 {
+  "id": "/",
   "name": "Market Junction",
   "short_name": "Market Junction",
   "description": "Built to ease shopping in Liberia — buy and sell from anywhere, anytime, with safe and fast delivery.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
+  "categories": ["shopping", "business"],
   "background_color": "#ffffff",
-  "theme_color": "#002161",
+  "theme_color": "#0b3fbf",
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -7,7 +7,11 @@ export const dynamic = "force-dynamic";
 
 const querySchema = z.object({
   q: z.string().optional(),
-  status: z.enum(["pending", "approved", "rejected"]).optional(),
+  // The manager sends status= (empty) for the "All" tab; treat as unset.
+  status: z.preprocess(
+    (v) => (v === "" || v === undefined ? undefined : v),
+    z.enum(["pending", "approved", "rejected"]).optional()
+  ),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(50),
 });

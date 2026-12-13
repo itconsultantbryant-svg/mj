@@ -1,4 +1,5 @@
 import { SellerSettingsForm } from "@/components/seller/seller-settings-form";
+import { DeleteAccountButton } from "@/components/auth/delete-account-button";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default function SellerSettingsPage() {
         <p className="text-sm text-muted-foreground">Manage your seller profile and login credentials.</p>
       </div>
       <SellerSettingsForm />
+      <DeleteAccountButton endpoint="/api/seller/account/delete" accountLabel="seller account" />
     </div>
   );
 }
