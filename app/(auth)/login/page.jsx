@@ -1,9 +1,9 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2, ShieldCheck, ShoppingBag, Store, Truck, Wrench } from "lucide-react";
+import { Loader2, ShieldCheck, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,56 +11,24 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { PasswordInput } from "@/components/auth/password-input";
 import { OtpVerifyForm } from "@/components/auth/otp-verify-form";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { credentialSignIn } from "@/hooks/use-credential-sign-in";
-import { cn } from "@/lib/utils";
+import { getSession } from "next-auth/react";
 
-const ROLES = {
-  customer: {
-    label: "Customer",
-    icon: ShoppingBag,
-    provider: "customer-login",
-    callback: "/",
-    identifierLabel: "Email or phone number",
-    placeholder: "you@example.com or +231…",
-    registerHref: "/register",
-    registerLabel: "Create a customer account",
-  },
-  seller: {
-    label: "Seller",
-    icon: Store,
-    provider: "seller-login",
-    callback: "/seller/dashboard",
-    identifierLabel: "Seller email or phone",
-    placeholder: "you@example.com or +231…",
-    registerHref: "/seller/register",
-    registerLabel: "Register your store",
-  },
-  admin: {
-    label: "Admin",
-    icon: Wrench,
-    provider: "admin-login",
-    callback: "/admin/dashboard",
-    identifierLabel: "Admin email",
-    placeholder: "admin@example.com",
-    registerHref: null,
-    registerLabel: null,
-  },
-  delivery: {
-    label: "Delivery",
-    icon: Truck,
-    provider: "delivery-login",
-    callback: "/delivery/dashboard",
-    identifierLabel: "Company email",
-    placeholder: "dispatch@example.com",
-    registerHref: "/delivery/register",
-    registerLabel: "Register a delivery company",
-  },
+const PORTAL_HOME = {
+  admin: "/admin/dashboard",
+  seller: "/seller/dashboard",
+  delivery: "/delivery/dashboard",
+  customer: "/",
 };
+
+function portalHomeForParam(param) {
+  return PORTAL_HOME[param] || "/dashboard";
+}
 
 function LoginScreen() {
   const searchParams = useSearchParams();
-  const initialRole = ROLES[searchParams.get("role")] ? searchParams.get("role") : "customer";
-  const [role, setRole] = useState(initialRole);
+  const router = useRouter();
   const [identifier, setIdentifier] = useState(searchParams.get("identifier") || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -74,27 +42,26 @@ function LoginScreen() {
     );
   });
 
-  const config = ROLES[role];
-  const callbackUrl = useMemo(() => {
-    const raw = searchParams.get("callbackUrl") || "";
-    const portalDefaults = {
-      admin: "/admin/dashboard",
-      seller: "/seller/dashboard",
-      delivery: "/delivery/dashboard",
-    };
-    const portalPrefixes = {
-      admin: "/admin/",
-      seller: "/seller/",
-      delivery: "/delivery/",
-    };
-    const prefix = portalPrefixes[role];
-    if (prefix) {
-      // A stale customer-intent callback (e.g. /products or /checkout from
-      // the wishlist/account links) must not override the portal home.
-      return raw.startsWith(prefix) ? raw : portalDefaults[role];
+  const requestedCallback = searchParams.get("callbackUrl") || "";
+  const roleParam = searchParams.get("role") || "";
+
+  const googleCallback = useMemo(() => {
+    if (roleParam === "seller") return "/seller/dashboard";
+    if (roleParam === "admin") return "/admin/dashboard";
+    if (roleParam === "delivery") return "/delivery/dashboard";
+    if (requestedCallback.startsWith("/") && !requestedCallback.startsWith("//")) {
+      return requestedCallback;
     }
-    return raw.startsWith("/") && !raw.startsWith("//") ? raw : config.callback;
-  }, [searchParams, role, config.callback]);
+    return "/";
+  }, [roleParam, requestedCallback]);
+
+  const passwordCallback = useMemo(() => {
+    const prefix = { admin: "/admin/", seller: "/seller/", delivery: "/delivery/" }[roleParam];
+    if (prefix) return requestedCallback.startsWith(prefix) ? requestedCallback : portalHomeForParam(roleParam);
+    return requestedCallback.startsWith("/") && !requestedCallback.startsWith("//")
+      ? requestedCallback
+      : "/";
+  }, [roleParam, requestedCallback]);
 
   useEffect(() => {
     if (searchParams.get("verified") === "1") {
@@ -105,61 +72,56 @@ function LoginScreen() {
     }
   }, [searchParams]);
 
-  function switchRole(next) {
-    setRole(next);
-    setError("");
-    setNotice("");
-    setShowOtp(false);
-  }
-
   async function onSubmit(e) {
     e.preventDefault();
     setLoading(true);
     setError("");
     setNotice("");
-    const res = await credentialSignIn(config.provider, { email: identifier.trim(), password, callbackUrl });
+    const res = await credentialSignIn("credentials", {
+      email: identifier.trim(),
+      password,
+      callbackUrl: passwordCallback,
+    });
     if (!res.ok) {
       setLoading(false);
-      setError(
-        role === "seller"
-          ? "Invalid credentials, or verify your account with the code we sent."
-          : "Invalid email/phone or password. If you just registered, verify your code below.",
-      );
+      setError("Invalid email/phone or password. New here? Create an account below, or verify your code if you just registered.");
+      return;
+    }
+    // Land on the right portal home when no specific callback was requested.
+    const session = await getSession().catch(() => null);
+    const role = session?.user?.role;
+    const home = role ? PORTAL_HOME[role] : null;
+    if (home && passwordCallback === "/") {
+      router.replace(home);
     }
   }
 
   return (
-    <AuthShell portal={role === "customer" ? "customer" : role}>
+    <AuthShell portal="customer">
       <Card className="border-0 bg-white/95 shadow-2xl shadow-primary/10 ring-1 ring-black/5 backdrop-blur-sm">
         <CardContent className="pt-6">
-          <div className="mb-5 grid grid-cols-4 gap-1 rounded-xl bg-muted/60 p-1" role="tablist" aria-label="Account type">
-            {Object.entries(ROLES).map(([key, item]) => {
-              const Icon = item.icon;
-              const active = key === role;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => switchRole(key)}
-                  className={cn(
-                    "flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold transition sm:flex-row sm:justify-center sm:gap-1.5 sm:text-xs",
-                    active ? "bg-white text-primary shadow-sm ring-1 ring-primary/10" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon className="h-4 w-4" aria-hidden />
-                  {item.label}
-                </button>
-              );
-            })}
+          <div className="mb-5 text-center">
+            <h1 className="font-display text-xl font-extrabold tracking-tight text-market-ink">
+              Welcome to Market Junction
+            </h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              One sign-in for shoppers, sellers, delivery partners and admins.
+            </p>
+          </div>
+
+          <GoogleSignInButton callbackUrl={googleCallback} />
+
+          <div className="my-4 flex items-center gap-3" aria-hidden>
+            <span className="h-px flex-1 bg-market-line" />
+            <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">or</span>
+            <span className="h-px flex-1 bg-market-line" />
           </div>
 
           {showOtp ? (
             <div className="space-y-4">
               <OtpVerifyForm
                 identifier={identifier}
-                role={role === "admin" ? "customer" : role}
+                role="customer"
                 onIdentifierChange={setIdentifier}
                 onVerified={() => {
                   setShowOtp(false);
@@ -177,12 +139,12 @@ function LoginScreen() {
           ) : (
             <form className="space-y-4" onSubmit={onSubmit}>
               <div className="space-y-2">
-                <Label htmlFor="identifier">{config.identifierLabel}</Label>
+                <Label htmlFor="identifier">Email or phone number</Label>
                 <Input
                   id="identifier"
                   type="text"
                   autoComplete="username"
-                  placeholder={config.placeholder}
+                  placeholder="you@example.com or +231…"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   required
@@ -213,7 +175,7 @@ function LoginScreen() {
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Signing in…
                   </>
                 ) : (
-                  `Sign in as ${config.label.toLowerCase()}`
+                  "Sign in"
                 )}
               </Button>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -233,30 +195,24 @@ function LoginScreen() {
           )}
 
           <div className="mt-6 flex flex-col gap-2 border-t pt-4 text-center text-sm text-muted-foreground">
-            {config.registerHref ? (
-              <p>
-                New here?{" "}
-                <Link href={config.registerHref} className="font-semibold text-primary hover:underline">
-                  {config.registerLabel}
-                </Link>
-              </p>
-            ) : null}
-            {role === "customer" ? (
-              <p>
-                Selling on Market Junction?{" "}
-                <Link href="/seller/register" className="font-semibold text-primary hover:underline">
-                  Open a shop
-                </Link>
-              </p>
-            ) : null}
-            {role !== "customer" ? (
-              <p>
-                Shopping instead?{" "}
-                <button type="button" onClick={() => switchRole("customer")} className="font-semibold text-primary hover:underline">
-                  Customer sign in
-                </button>
-              </p>
-            ) : null}
+            <p>
+              New to Market Junction?{" "}
+              <Link href="/register" className="font-semibold text-primary hover:underline">
+                Create a customer account
+              </Link>
+            </p>
+            <p>
+              <Link href="/seller/register" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                <Store className="h-3.5 w-3.5" aria-hidden />
+                Open a shop and start selling
+              </Link>
+            </p>
+            <p>
+              Delivering orders?{" "}
+              <Link href="/delivery/register" className="font-semibold text-primary hover:underline">
+                Register a delivery company
+              </Link>
+            </p>
           </div>
         </CardContent>
       </Card>
