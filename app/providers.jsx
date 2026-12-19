@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Toaster } from "sonner";
 import { ServiceWorkerRegister } from "@/components/shared/service-worker-register";
 import { AppSplash } from "@/components/brand/app-splash";
+import { WishlistSync } from "@/components/storefront/wishlist-sync";
+import { CurrencyProvider } from "@/providers/currency-provider";
 
 export function Providers({ children }) {
   const [queryClient] = useState(() => new QueryClient());
@@ -14,8 +16,11 @@ export function Providers({ children }) {
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
         <AppSplash />
-        <ServiceWorkerRegister />
-        {children}
+        <WishlistSync />
+        <CurrencyProvider>
+          <ServiceWorkerRegister />
+          {children}
+        </CurrencyProvider>
         <Toaster richColors position="top-center" />
       </QueryClientProvider>
     </SessionProvider>

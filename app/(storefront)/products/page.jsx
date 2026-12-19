@@ -14,10 +14,7 @@ import {
 import { ProductFiltersDrawer } from "@/components/storefront/product-filters-drawer";
 import { ProductPagination } from "@/components/storefront/product-pagination";
 import { ProductListControls } from "@/components/storefront/product-list-controls";
-import { StorefrontSearchBar } from "@/components/storefront/storefront-search-bar";
-import { StorefrontHeroBackdrop } from "@/components/storefront/storefront-hero-backdrop";
 import { cn } from "@/lib/utils";
-import { SITE_NAME } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -106,22 +103,6 @@ export default async function ProductsPage({ searchParams }) {
 
   return (
     <div className="bg-market-surface">
-      <StorefrontHeroBackdrop>
-        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-market-amber">Catalog</p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          All products
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
-          {total} items from verified sellers on {SITE_NAME} — hot deals, new arrivals, and everyday finds.
-        </p>
-        <div className="mt-6 max-w-xl">
-          <StorefrontSearchBar
-            placeholder="Search for products, brands and more…"
-            className="[&_input]:border-white/25 [&_input]:bg-white/95 [&_input]:text-market-ink"
-          />
-        </div>
-      </StorefrontHeroBackdrop>
-
       {!isFiltered && arrivals.length > 0 ? (
         <ProductRail
           eyebrow="Just landed"

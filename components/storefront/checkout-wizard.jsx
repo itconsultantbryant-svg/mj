@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useCurrency } from "@/providers/currency-provider";
+import { CurrencySwitcher } from "@/components/storefront/currency-switcher";
+import { RateIndicator } from "@/components/shared/rate-indicator";
 import { getVisitorKey } from "@/lib/analytics/track-client";
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
@@ -155,7 +158,7 @@ function MobileMoneyPending({ info }) {
           {typeof info.amount === "number" ? (
             <p>
               <span className="font-medium">Amount: </span>
-              ${info.amount.toFixed(2)} USD
+              {formatPrice(info.amount)}
             </p>
           ) : null}
           {info.reference ? (
@@ -298,6 +301,7 @@ function CardPreparing({ info, onReady }) {
 }
 
 export function CheckoutWizard() {
+  const { format: formatPrice } = useCurrency();
   const router = useRouter();
   const { data: session, status } = useSession();
   const items = useCartStore((s) => s.items);
@@ -964,8 +968,7 @@ export function CheckoutWizard() {
                               <optgroup label="Delivery partners">
                                 {deliveryCompanies.map((c) => (
                                   <option key={`company:${c.id}`} value={`company:${c.id}`}>
-                                    {c.name} — Standard ${Number(c.standardFee || 0).toFixed(2)} / Express $
-                                    {Number(c.expressFee || 0).toFixed(2)}
+                                    {c.name} — Standard {formatPrice(Number(c.standardFee || 0))} / Express {formatPrice(Number(c.expressFee || 0))}
                                     {c.coversLocation === false ? " (nearest available)" : ""}
                                   </option>
                                 ))}
@@ -975,8 +978,7 @@ export function CheckoutWizard() {
                               <optgroup label="Store delivery">
                                 {storeDeliveries.map((s) => (
                                   <option key={`store:${s.id}`} value={`store:${s.id}`}>
-                                    {s.name} — Standard ${Number(s.standardFee || 0).toFixed(2)} / Express $
-                                    {Number(s.expressFee || 0).toFixed(2)}
+                                    {s.name} — Standard {formatPrice(Number(s.standardFee || 0))} / Express {formatPrice(Number(s.expressFee || 0))}
                                   </option>
                                 ))}
                               </optgroup>
@@ -1041,7 +1043,7 @@ export function CheckoutWizard() {
                           <span>{m.displayName}</span>
                           {m.id === "wallet" && walletBalance != null ? (
                             <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                              Balance: ${walletBalance.toFixed(2)}
+                              Balance: {formatPrice(walletBalance)}
                             </span>
                           ) : null}
                         </span>
@@ -1080,7 +1082,7 @@ export function CheckoutWizard() {
                             onChange={(e) => setPaymentPhone(e.target.value)}
                           />
                           <p className="text-xs leading-relaxed text-muted-foreground">
-                            The provider will send a ${total.toFixed(2)} approval prompt to this
+                            The provider will send a {formatPrice(total)} approval prompt to this
                             number. Approve it on your phone. Enter your PIN or one-time code only
                             in the provider prompt — never on this page or in chat.
                           </p>
@@ -1101,7 +1103,7 @@ export function CheckoutWizard() {
                       </p>
                     ) : paymentMethod === "wallet" ? (
                       <p className="text-sm text-muted-foreground">
-                        ${total.toFixed(2)} will be deducted from your wallet immediately when you
+                        {formatPrice(total)} will be deducted from your wallet immediately when you
                         place the order.
                       </p>
                     ) : paymentMethod === "bank" ? (
@@ -1111,7 +1113,7 @@ export function CheckoutWizard() {
                       </p>
                     ) : (
                       <p className="text-sm text-muted-foreground">
-                        Pay ${total.toFixed(2)} in cash when your order is delivered.
+                        Pay {formatPrice(total)} in cash when your order is delivered.
                       </p>
                     )}
                   </div>
@@ -1121,7 +1123,7 @@ export function CheckoutWizard() {
                   ) : null}
                   {paymentMethod === "wallet" && walletBalance != null && walletBalance < total ? (
                     <p className="text-sm text-amber-600" role="status">
-                      Your wallet balance is ${walletBalance.toFixed(2)}, which is less than the ${total.toFixed(2)} order total.{" "}
+                      Your wallet balance is {formatPrice(walletBalance)}, which is less than the {formatPrice(total)} order total.{" "}
                       <Link href="/dashboard/wallet" className="font-medium text-primary hover:underline">
                         Add money
                       </Link>{" "}
@@ -1210,7 +1212,11 @@ export function CheckoutWizard() {
       <aside className="lg:col-span-5">
         <Card className="sticky top-24 border-border/80 shadow-sm lg:top-28">
           <CardHeader className="border-b bg-muted/30">
-            <CardTitle className="text-base">Order summary</CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-base">Order summary</CardTitle>
+              <CurrencySwitcher size="sm" />
+            </div>
+            <RateIndicator />
           </CardHeader>
           <CardContent className="space-y-4 p-6">
             <ul className="max-h-56 space-y-3 overflow-y-auto pr-1 text-sm">
@@ -1219,28 +1225,28 @@ export function CheckoutWizard() {
                   <span className="min-w-0 flex-1 truncate">
                     {i.name} <span className="text-muted-foreground">×{i.quantity}</span>
                   </span>
-                  <span className="shrink-0 tabular-nums">${(i.price * i.quantity).toFixed(2)}</span>
+                  <span className="shrink-0 tabular-nums">{formatPrice(i.price * i.quantity)}</span>
                 </li>
               ))}
             </ul>
             <div className="space-y-2 border-t pt-4 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span className="tabular-nums">${subtotal.toFixed(2)}</span>
+                <span className="tabular-nums">{formatPrice(subtotal)}</span>
               </div>
               {discount > 0 ? (
                 <div className="flex justify-between text-emerald-600">
                   <span>Coupon</span>
-                  <span className="tabular-nums">−${discount.toFixed(2)}</span>
+                  <span className="tabular-nums">−{formatPrice(discount)}</span>
                 </div>
               ) : null}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Delivery</span>
-                <span className="tabular-nums">{deliveryCharge === 0 ? "Free" : `$${deliveryCharge.toFixed(2)}`}</span>
+                <span className="tabular-nums">{deliveryCharge === 0 ? "Free" : formatPrice(deliveryCharge)}</span>
               </div>
               <div className="flex justify-between border-t pt-2 text-base font-semibold">
                 <span>Total</span>
-                <span className="tabular-nums">${total.toFixed(2)}</span>
+                <span className="tabular-nums">{formatPrice(total)}</span>
               </div>
             </div>
             <Button variant="outline" className="w-full" asChild>

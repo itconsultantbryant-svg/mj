@@ -5,12 +5,14 @@ import Image from "next/image";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { useCurrency } from "@/providers/currency-provider";
 import { useCartStore } from "@/store/cart-store";
 import { useUiStore } from "@/store/ui-store";
 import { CartGuestReminder } from "@/components/storefront/cart-guest-reminder";
 import { resolveMediaUrl } from "@/lib/upload-url";
 
 export function CartDrawer() {
+  const { format: formatPrice } = useCurrency();
   const open = useUiStore((s) => s.cartOpen);
   const setOpen = useUiStore((s) => s.setCartOpen);
   const items = useCartStore((s) => s.items);
@@ -57,7 +59,7 @@ export function CartDrawer() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-medium leading-snug">{line.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">${line.price.toFixed(2)} each</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{formatPrice(line.price)} each</p>
                     <div className="mt-2 flex items-center gap-2">
                       <Button
                         type="button"
@@ -95,7 +97,7 @@ export function CartDrawer() {
                     </div>
                   </div>
                   <div className="shrink-0 text-right text-sm font-semibold tabular-nums">
-                    ${(line.price * line.quantity).toFixed(2)}
+                    {formatPrice(line.price * line.quantity)}
                   </div>
                 </li>
               ))}
@@ -109,17 +111,17 @@ export function CartDrawer() {
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span className="tabular-nums">${subtotal.toFixed(2)}</span>
+                <span className="tabular-nums">{formatPrice(subtotal)}</span>
               </div>
               {discount > 0 ? (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                   <span>Coupon</span>
-                  <span className="tabular-nums">−${discount.toFixed(2)}</span>
+                  <span className="tabular-nums">−{formatPrice(discount)}</span>
                 </div>
               ) : null}
               <div className="flex justify-between border-t pt-2 text-base font-semibold">
                 <span>Estimated total</span>
-                <span className="tabular-nums">${total.toFixed(2)}</span>
+                <span className="tabular-nums">{formatPrice(total)}</span>
               </div>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">

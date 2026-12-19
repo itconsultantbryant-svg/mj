@@ -18,6 +18,7 @@ export async function GET(request, { params }) {
       orderStatus: true,
       paymentStatus: true,
       deliveryOtpVerifiedAt: true,
+      shippingAddress: true,
       deliveryAssignments: {
         include: {
           rider: {
@@ -31,21 +32,31 @@ export async function GET(request, { params }) {
           },
         },
       },
-      statusHistory: { orderBy: { createdAt: "desc" }, take: 8 },
+      statusHistory: { orderBy: { createdAt: "desc" }, take: 12 },
     },
   });
 
   if (!order) return jsonError("Not found", [], 404);
 
+  let destination = null;
+  try {
+    const parsed = JSON.parse(order.shippingAddress || "{}");
+    if (parsed && (parsed.city || parsed.county || parsed.address)) destination = parsed;
+  } catch {
+    /* ignore */
+  }
+
   return jsonSuccess({
     orderStatus: order.orderStatus,
     paymentStatus: order.paymentStatus,
     deliveryConfirmed: Boolean(order.deliveryOtpVerifiedAt),
+    destination,
     assignments: order.deliveryAssignments.map((a) => ({
       id: a.id,
       status: a.status,
       riderLat: a.riderLat ?? a.rider?.currentLat,
       riderLng: a.riderLng ?? a.rider?.currentLng,
+      riderUpdatedAt: a.rider?.lastLocationAt || null,
       etaMinutes: a.etaMinutes,
       rider: a.rider,
     })),

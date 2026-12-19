@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ProductCard } from "@/components/storefront/product-card";
+import { AiPicksRail } from "@/components/storefront/ai-picks-rail";
 import { DealsMarquee } from "@/components/storefront/deals-marquee";
 import { FeaturedProductCard } from "@/components/storefront/featured-product-card";
 import { ProductRail } from "@/components/storefront/product-rail";
@@ -144,6 +145,7 @@ export function HomePageView({
 
       {isLoggedIn ? (
         <>
+          <AiPicksRail />
           <LivePicksRail viewerName={viewerName} initialProducts={newArrivals} />
           <section className="border-t border-market-line bg-white py-8 md:py-10">
             <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">

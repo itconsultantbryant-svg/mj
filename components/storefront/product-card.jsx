@@ -12,6 +12,7 @@ import { CompareToggle } from "@/components/storefront/compare-toggle";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { trackInteraction } from "@/lib/analytics/track-client";
+import { useCurrency } from "@/providers/currency-provider";
 
 /**
  * @param {{
@@ -35,6 +36,7 @@ import { trackInteraction } from "@/lib/analytics/track-client";
  */
 export function ProductCard({ product, layout = "grid", compact = false }) {
   const isVariable = product.type === "variable";
+  const { format: formatPrice } = useCurrency();
   const addItem = useCartStore((s) => s.addItem);
   const toggleWishlist = useWishlistStore((s) => s.toggle);
   const mounted = useClientMounted();
@@ -112,11 +114,11 @@ export function ProductCard({ product, layout = "grid", compact = false }) {
               </Link>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-display text-xl font-extrabold text-market-blue">
-                  ${product.price.toFixed(2)}
+                  {formatPrice(product.price)}
                 </span>
                 {hasDiscount ? (
                   <span className="text-market-muted line-through">
-                    ${product.comparePrice.toFixed(2)}
+                    {formatPrice(product.comparePrice)}
                   </span>
                 ) : null}
               </div>
@@ -216,19 +218,21 @@ export function ProductCard({ product, layout = "grid", compact = false }) {
         <div className={cn("mt-auto flex items-end justify-between gap-1.5", compact ? "pt-1.5" : "pt-2")}>
           <div className="min-w-0">
             <p className="flex items-baseline gap-1">
-              <span className="text-[9px] font-bold uppercase text-market-muted">USD</span>
+              {compact ? null : (
+                <span className="text-[9px] font-bold uppercase text-market-muted">USD</span>
+              )}
               <span
                 className={cn(
                   "font-display font-extrabold tabular-nums text-market-ink",
                   compact ? "text-[13px]" : "text-base"
                 )}
               >
-                {product.price.toFixed(2)}
+                {formatPrice(product.price)}
               </span>
             </p>
             {hasDiscount ? (
               <p className="text-[10px] font-medium text-market-muted line-through">
-                ${product.comparePrice.toFixed(2)}
+                {formatPrice(product.comparePrice)}
               </p>
             ) : null}
           </div>

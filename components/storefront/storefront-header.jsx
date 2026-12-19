@@ -8,6 +8,7 @@ import { ArrowRight, Heart, Menu, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { AccountMenu } from "@/components/storefront/account-menu";
+import { CurrencySwitcher } from "@/components/storefront/currency-switcher";
 import { StorefrontSearchBar } from "@/components/storefront/storefront-search-bar";
 import { useCartStore } from "@/store/cart-store";
 import { useWishlistStore } from "@/store/wishlist-store";
@@ -113,6 +114,8 @@ export function StorefrontHeader() {
 
             <AccountMenu />
 
+            <CurrencySwitcher size="sm" className="mr-0.5 hidden sm:inline-flex" />
+
             <Button
               variant="ghost"
               size="icon"
@@ -142,6 +145,10 @@ export function StorefrontHeader() {
       {menuOpen ? (
         <div className="border-t border-market-line bg-white lg:hidden">
           <nav className="mx-auto flex max-w-7xl flex-col px-4 py-2 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-market-line py-3">
+              <span className="text-sm font-medium text-market-ink">Prices in</span>
+              <CurrencySwitcher size="sm" />
+            </div>
             {[
               ...NAV_LINKS,
               { href: "/products?sort=sold", label: "Trending deals" },

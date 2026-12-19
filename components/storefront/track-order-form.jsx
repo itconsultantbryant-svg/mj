@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DeliveryMap } from "@/components/storefront/delivery-map";
 import { formatOrderStatus } from "@/lib/order-labels";
+import { useCurrency } from "@/providers/currency-provider";
 
 export function TrackOrderForm({ defaultCode = "", defaultEmail = "" }) {
   const [code, setCode] = useState(defaultCode);
@@ -15,12 +16,15 @@ export function TrackOrderForm({ defaultCode = "", defaultEmail = "" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [order, setOrder] = useState(null);
+  const timerRef = useRef(null);
+  const { format: formatPrice } = useCurrency();
 
-  async function submit(e) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    setOrder(null);
+  const lookup = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError("");
+      setOrder(null);
+    }
     try {
       const res = await fetch("/api/track-order", {
         method: "POST",
@@ -29,14 +33,28 @@ export function TrackOrderForm({ defaultCode = "", defaultEmail = "" }) {
       });
       const json = await res.json();
       if (!json.success) {
-        setError(json.error || "Could not find that order");
+        if (!silent) setError(json.error || "Could not find that order");
       } else {
         setOrder(json.data);
       }
     } catch {
-      setError("Network error");
+      if (!silent) setError("Network error");
     }
-    setLoading(false);
+    if (!silent) setLoading(false);
+  }, [code, email]);
+
+  // Auto-refresh rider GPS + timeline every 10s once an order is loaded.
+  useEffect(() => {
+    if (!order) return;
+    timerRef.current = window.setInterval(() => lookup(true), 10000);
+    return () => {
+      if (timerRef.current) window.clearInterval(timerRef.current);
+    };
+  }, [order, lookup]);
+
+  async function submit(e) {
+    e.preventDefault();
+    await lookup(false);
   }
 
   return (
@@ -94,7 +112,7 @@ export function TrackOrderForm({ defaultCode = "", defaultEmail = "" }) {
               </div>
               <div>
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">Total</p>
-                <p className="font-medium tabular-nums">${order.total.toFixed(2)}</p>
+                <p className="font-medium tabular-nums">{formatPrice(order.total)}</p>
               </div>
               <div>
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">Tracking</p>
@@ -122,6 +140,12 @@ export function TrackOrderForm({ defaultCode = "", defaultEmail = "" }) {
                     <p className="text-muted-foreground">{order.shippingAddress.pickupAddress}</p>
                   </>
                 ) : null}
+              </div>
+            ) : null}
+
+            {order.deliveryConfirmed ? (
+              <div className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+                Delivered — confirmed by the customer.
               </div>
             ) : null}
 

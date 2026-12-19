@@ -20,5 +20,11 @@
     "app/api/upload/token/route.js": {
       "maxDuration": 15
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/exchange-rate",
+      "schedule": "5 0 * * *"
+    }
+  ]
 }

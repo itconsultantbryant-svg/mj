@@ -117,6 +117,8 @@ export function useDeliveryLocation({ autoDetect = true } = {}) {
 
   const refineWithGps = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return null;
+    // Re-prompt each visit until the exact location is confirmed, so the
+    // top bar converges to GPS instead of staying stuck on IP/approx.
     if (sessionStorage.getItem(PROMPT_FLAG) === "1") return null;
     sessionStorage.setItem(PROMPT_FLAG, "1");
     return new Promise((resolve) => {
@@ -130,13 +132,14 @@ export function useDeliveryLocation({ autoDetect = true } = {}) {
             if (!res.ok) return resolve(null);
             const data = await res.json();
             if (!data?.county && !data?.city) return resolve(null);
+            sessionStorage.removeItem(PROMPT_FLAG);
             return resolve(
               apply({
                 county: data.county || "",
                 city: data.city || "",
                 area: data.area || "",
                 country: data.country || "Liberia",
-                lat,
+                lat: latitude,
                 lng: longitude,
                 source: "gps",
               }),
@@ -146,7 +149,7 @@ export function useDeliveryLocation({ autoDetect = true } = {}) {
           }
         },
         () => resolve(null),
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 5 * 60 * 1000 },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60 * 1000 },
       );
     });
   }, [apply]);
@@ -156,10 +159,29 @@ export function useDeliveryLocation({ autoDetect = true } = {}) {
     started.current = true;
 
     const stored = readStored();
+    if (stored && stored.source === "approximate") {
+      // A previous visit fell back to Monrovia because detection failed.
+      // Retry detection now so real IP/GPS can replace the placeholder.
+      try {
+        window.localStorage.removeItem(DELIVERY_LOCATION_KEY);
+      } catch {
+        /* ignore */
+      }
+      detect().then((result) => {
+        if (!result) {
+          setLocationState(stored);
+          setReady(true);
+        } else {
+          refineWithGps();
+        }
+      });
+      return;
+    }
     if (stored) {
       setLocationState(stored);
       setReady(true);
-      // Refine an IP-derived location with exact GPS once per session.
+      // Refresh stale IP-derived locations with exact GPS once per session;
+      // also upgrade an "approximate" capital-city fallback when possible.
       if (stored.source !== "gps") {
         refineWithGps();
       }

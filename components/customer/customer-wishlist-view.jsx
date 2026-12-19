@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/storefront/product-card";
+import { useWishlistStore } from "@/store/wishlist-store";
 
 export function CustomerWishlistView() {
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const removeLocal = useWishlistStore((s) => s.remove);
 
   async function load() {
     const res = await fetch("/api/customer/wishlist");
@@ -32,6 +34,7 @@ export function CustomerWishlistView() {
       toast.error(json.error || "Could not remove");
       return;
     }
+    removeLocal(productId);
     toast.success("Removed from wishlist");
     router.refresh();
     await load();
