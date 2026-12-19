@@ -9,7 +9,7 @@ const schema = z.object({
   name: z.string().min(1).max(100),
   displayName: z.string().min(1).max(200),
   isActive: z.boolean().default(false),
-  isSandbox: z.boolean().default(true),
+  isSandbox: z.boolean().default(false),
 });
 
 export async function POST(request) {

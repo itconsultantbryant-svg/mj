@@ -12,7 +12,7 @@ export function PaymentMethodCreateForm() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [isSandbox, setIsSandbox] = useState(true);
+  const [isSandbox, setIsSandbox] = useState(false);
   const [saving, setSaving] = useState(false);
 
   async function submit(e) {

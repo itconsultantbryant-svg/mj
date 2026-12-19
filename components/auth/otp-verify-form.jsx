@@ -83,7 +83,7 @@ export function OtpVerifyForm({
       }
       if (json.data?.devCode) {
         setDevCode(json.data.devCode);
-        setNotice("A new test-mode code is shown below.");
+        setNotice("A new verification code is shown below.");
       } else {
         setNotice("A new code has been sent.");
       }

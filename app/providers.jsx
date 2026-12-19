@@ -8,6 +8,7 @@ import { ServiceWorkerRegister } from "@/components/shared/service-worker-regist
 import { AppSplash } from "@/components/brand/app-splash";
 import { WishlistSync } from "@/components/storefront/wishlist-sync";
 import { CurrencyProvider } from "@/providers/currency-provider";
+import { EnrichmentPrompt } from "@/components/customer/enrichment-prompt";
 
 export function Providers({ children }) {
   const [queryClient] = useState(() => new QueryClient());
@@ -20,6 +21,7 @@ export function Providers({ children }) {
         <CurrencyProvider>
           <ServiceWorkerRegister />
           {children}
+          <EnrichmentPrompt />
         </CurrencyProvider>
         <Toaster richColors position="top-center" />
       </QueryClientProvider>
