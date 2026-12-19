@@ -24,7 +24,7 @@ export function AdminLoginForm() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await credentialSignIn("admin-login", { email, password, callbackUrl });
+    const res = await credentialSignIn("admin-login", { email, password, roleParam: "admin", requestedCallback: callbackUrl });
     if (!res.ok) {
       setLoading(false);
       setError("Invalid administrator email or password.");

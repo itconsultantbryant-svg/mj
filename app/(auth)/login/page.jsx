@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2, ShieldCheck, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { OtpVerifyForm } from "@/components/auth/otp-verify-form";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { credentialSignIn } from "@/hooks/use-credential-sign-in";
-import { getSession } from "next-auth/react";
 
 const PORTAL_HOME = {
   admin: "/admin/dashboard",
@@ -22,13 +21,8 @@ const PORTAL_HOME = {
   customer: "/",
 };
 
-function portalHomeForParam(param) {
-  return PORTAL_HOME[param] || "/dashboard";
-}
-
 function LoginScreen() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const [identifier, setIdentifier] = useState(searchParams.get("identifier") || "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -55,20 +49,20 @@ function LoginScreen() {
     return "/";
   }, [roleParam, requestedCallback]);
 
-  const passwordCallback = useMemo(() => {
-    const prefix = { admin: "/admin/", seller: "/seller/", delivery: "/delivery/" }[roleParam];
-    if (prefix) return requestedCallback.startsWith(prefix) ? requestedCallback : portalHomeForParam(roleParam);
-    return requestedCallback.startsWith("/") && !requestedCallback.startsWith("//")
-      ? requestedCallback
-      : "/";
-  }, [roleParam, requestedCallback]);
-
   useEffect(() => {
     if (searchParams.get("verified") === "1") {
       setNotice("Account verified. Sign in with your password.");
     }
     if (searchParams.get("pending") === "1") {
       setNotice("Your account was created. Verify your code, then sign in.");
+    }
+    const authError = searchParams.get("error");
+    if (authError === "Configuration") {
+      setError(
+        "Google sign-in is temporarily unavailable (server configuration). Please use email/phone and password, or contact support@marketjunction.store."
+      );
+    } else if (authError === "AccessDenied") {
+      setError("Google sign-in was declined for this account. Try email/phone and password.");
     }
   }, [searchParams]);
 
@@ -80,20 +74,15 @@ function LoginScreen() {
     const res = await credentialSignIn("credentials", {
       email: identifier.trim(),
       password,
-      callbackUrl: passwordCallback,
+      roleParam,
+      requestedCallback: requestedCallback,
     });
     if (!res.ok) {
       setLoading(false);
       setError("Invalid email/phone or password. New here? Create an account below, or verify your code if you just registered.");
       return;
     }
-    // Land on the right portal home when no specific callback was requested.
-    const session = await getSession().catch(() => null);
-    const role = session?.user?.role;
-    const home = role ? PORTAL_HOME[role] : null;
-    if (home && passwordCallback === "/") {
-      router.replace(home);
-    }
+    // credentialSignIn navigates to the role-correct destination.
   }
 
   return (
