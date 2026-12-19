@@ -5,6 +5,7 @@ import { getInteractionInsights } from "@/lib/chat/interactions";
 import { getPersonalizedProducts } from "@/lib/chat/recommendations";
 import { chatCompletion } from "@/lib/ai-router";
 import { VISITOR_COOKIE } from "@/lib/chat/visitor";
+import { enrichmentInterests, refreshEnrichmentProfile } from "@/lib/enrichment";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +47,35 @@ export async function GET(request) {
     }),
     prisma.customer.findUnique({
       where: { id: customerId },
-      select: { name: true, email: true },
+      select: {
+        name: true,
+        email: true,
+        enrichmentOptIn: true,
+        enrichmentProfile: true,
+        enrichmentUpdatedAt: true,
+        socialHandle: true,
+      },
     }),
   ]);
 
   const boughtProductIds = orders.flatMap((o) => o.items.map((i) => i.productId).filter(Boolean));
   const wishlistProductIds = wishlist.map((w) => w.productId);
+
+  // Opt-in enrichment: refresh stale profiles, then blend interest tags.
+  let interestTags = [];
+  if (customer?.enrichmentOptIn) {
+    const updatedAt = customer.enrichmentUpdatedAt ? new Date(customer.enrichmentUpdatedAt).getTime() : 0;
+    const stale = !updatedAt || Date.now() - updatedAt > 30 * 24 * 60 * 60 * 1000;
+    if (stale && customer.socialHandle) {
+      await refreshEnrichmentProfile(customerId).catch(() => null);
+      const fresh = await prisma.customer
+        .findUnique({ where: { id: customerId }, select: { enrichmentProfile: true } })
+        .catch(() => null);
+      if (fresh) interestTags = enrichmentInterests(fresh);
+    } else {
+      interestTags = enrichmentInterests(customer);
+    }
+  }
 
   const candidates = await getPersonalizedProducts(
     insights || { topProductIds: [], topCategoryIds: [], topSellerIds: [], recentProductIds: [] },
@@ -60,7 +84,47 @@ export async function GET(request) {
 
   const purchased = candidates.filter((p) => boughtProductIds.includes(p.id));
   const fresh = candidates.filter((p) => !boughtProductIds.includes(p.id));
-  const ordered = [...fresh, ...purchased].slice(0, 8);
+  let ordered = [...fresh, ...purchased].slice(0, 8);
+
+  if (interestTags.length) {
+    const extra = await prisma.product
+      .findMany({
+        where: {
+          AND: [
+            { isActive: true },
+            {
+              OR: interestTags.flatMap((tag) => [
+                { name: { contains: tag, mode: "insensitive" } },
+                { shortDescription: { contains: tag, mode: "insensitive" } },
+                { category: { name: { contains: tag, mode: "insensitive" } } },
+              ]),
+            },
+          ],
+        },
+        orderBy: { totalSold: "desc" },
+        take: 6,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          price: true,
+          comparePrice: true,
+          thumbnail: true,
+          type: true,
+          stockQuantity: true,
+          averageRating: true,
+          totalReviews: true,
+          totalSold: true,
+          sellerId: true,
+          seller: { select: { shopName: true, shopSlug: true } },
+        },
+      })
+      .catch(() => []);
+    if (extra.length) {
+      const seen = new Set(ordered.map((p) => p.id));
+      ordered = [...extra.filter((p) => !seen.has(p.id)), ...ordered].slice(0, 8);
+    }
+  }
   if (!ordered.length) return jsonSuccess({ products: [], aiSummary: null, basis: [] });
 
   const basis = [
@@ -68,6 +132,7 @@ export async function GET(request) {
     orders.length ? `${orders.length} past order${orders.length === 1 ? "" : "s"}` : null,
     wishlistProductIds.length ? `${wishlistProductIds.length} wishlist item${wishlistProductIds.length === 1 ? "" : "s"}` : null,
     insights?.searches?.length ? "your recent searches" : null,
+    interestTags.length ? `your consented interests (${interestTags.join(", ")})` : null,
   ].filter(Boolean);
 
   let aiSummary = null;
@@ -88,6 +153,7 @@ export async function GET(request) {
             items: o.items.map((i) => i.name),
             paymentMethod: o.paymentMethod,
           })),
+          consentedInterests: interestTags,
           picks: ordered.map((p) => p.name),
         }),
       },

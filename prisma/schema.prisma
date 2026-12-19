@@ -83,6 +83,11 @@ model Customer {
   isActive          Boolean             @default(true)
   emailVerifiedAt   DateTime?
   walletBalance     Float               @default(0)
+  enrichmentOptIn   Boolean             @default(false)
+  enrichmentOptInAt DateTime?
+  socialHandle      String?
+  enrichmentProfile Json?               @db.JsonB
+  enrichmentUpdatedAt DateTime?
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
   orders            Order[]

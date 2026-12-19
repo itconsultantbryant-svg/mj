@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { CustomerSettingsForm } from "@/components/customer/customer-settings-form";
 import { PushNotificationsToggle } from "@/components/customer/push-notifications-toggle";
+import { EnrichmentPreferences } from "@/components/customer/enrichment-preferences";
 import { DeleteAccountButton } from "@/components/auth/delete-account-button";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function CustomerSettingsPage() {
         </div>
       </div>
       <CustomerSettingsForm />
+      <EnrichmentPreferences />
       <DeleteAccountButton endpoint="/api/customer/account/delete" accountLabel="account" />
     </div>
   );
