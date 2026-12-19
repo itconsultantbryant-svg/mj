@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { ProductCard } from "@/components/storefront/product-card";
+import { DealsMarquee } from "@/components/storefront/deals-marquee";
 import { FeaturedProductCard } from "@/components/storefront/featured-product-card";
 import { ProductRail } from "@/components/storefront/product-rail";
 import { CategoryStrip } from "@/components/storefront/category-strip";
@@ -24,6 +27,8 @@ import { LivePicksRail } from "@/components/storefront/live-picks-rail";
  *   sellers: { id: string; shopName: string | null; shopSlug: string; shopLogo: string | null; shopBanner: string | null; productCount: number }[];
  *   sponsoredAds?: { id: string; title: string; image: string | null; link: string; shopName?: string | null; placement: string }[];
  *   deal?: { id: string; title?: string | null; endsAt: string; discount?: number | null; discountType?: string | null; product: Record<string, any> } | null;
+ *   dealOfDay?: Record<string, any> | null;
+ *   discountedProducts?: Record<string, any>[];
  *   reviews?: { id: string; rating: number; title?: string | null; body?: string | null; customerName: string; productName?: string | null; productSlug?: string | null }[];
  *   isLoggedIn?: boolean;
  *   viewerName?: string | null;
@@ -38,6 +43,8 @@ export function HomePageView({
   brands,
   sellers,
   deal = null,
+  dealOfDay = null,
+  discountedProducts = [],
   reviews = [],
   isLoggedIn = false,
   viewerName = null,
@@ -53,6 +60,17 @@ export function HomePageView({
       <CategoryStrip categories={categories} />
       <MarketHero heroImage={heroImage} isLoggedIn={isLoggedIn} firstName={firstName} />
       <FlashDeal deal={deal} />
+      {discountedProducts.length ? (
+        <DealsMarquee
+          title="Discount Deals — Spinning Offers"
+          eyebrow="Save more today"
+          subtitle="Discounted picks keep moving — tap one to view it and check out fast."
+          href="/products?sort=sold"
+          actionLabel="Shop all deals"
+          products={discountedProducts}
+          voucher="Discounts applied"
+        />
+      ) : null}
       <CategoryTiles categories={categories} />
 
       {featured.length ? (
@@ -85,14 +103,41 @@ export function HomePageView({
           actionLabel="Shop best sellers"
           autoScroll
           autoScrollInterval={5600}
-          itemClassName="w-[160px] sm:w-[184px] lg:w-[calc((100%-5rem)/5)]"
+          itemClassName="w-[132px] sm:w-[148px]"
           className="border-y border-market-line bg-white"
           fadeClassName="from-white"
         >
           {bestSellers.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} compact />
           ))}
         </ProductRail>
+      ) : null}
+
+      {dealOfDay ? (
+        <section className="py-8 md:py-10" aria-label="Deal of the day">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-market-blue sm:text-[11px]">
+                  Deal of the day
+                </p>
+                <h2 className="mt-1.5 font-display text-xl font-extrabold tracking-tight text-market-ink sm:text-2xl">
+                  Today&apos;s biggest save
+                </h2>
+              </div>
+              <Link
+                href="/products?sort=sold"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-market-soft px-3.5 py-2 text-xs font-bold text-market-blue transition hover:bg-market-blue hover:text-white"
+              >
+                Shop all deals
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </div>
+            <div className="mt-5 max-w-md">
+              <ProductCard product={dealOfDay} />
+            </div>
+          </div>
+        </section>
       ) : null}
 
       <SellerCta />

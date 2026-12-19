@@ -29,7 +29,7 @@ export default async function HomePage() {
   const isLoggedIn = session?.user?.role === "customer";
   const now = new Date();
 
-  const [banners, sponsoredAds, featured, trending, newArrivals, categories, brands, sellers, flashDeal, liveReviews] =
+  const [banners, sponsoredAds, featured, trending, newArrivals, categories, brands, sellers, flashDeal, liveReviews, discounted] =
     await Promise.all([
     prisma.banner.findMany({
       where: { isActive: true, position: "homepage" },
@@ -120,6 +120,13 @@ export default async function HomePage() {
         product: { select: { name: true, slug: true } },
       },
     }),
+    prisma.product.findMany({
+      where: { ...visible, comparePrice: { gt: 0 } },
+      take: 24,
+      include: {
+        seller: { select: { shopName: true, shopSlug: true } },
+      },
+    }),
   ]);
 
   const heroBanners = (banners.length ? banners : CAMPAIGN_BANNERS).map((b) => ({
@@ -184,6 +191,11 @@ export default async function HomePage() {
     }
   }
 
+  const discountedMapped = discounted
+    .map(mapProductForHome)
+    .filter((p) => p.comparePrice && p.comparePrice > p.price)
+    .sort((a, b) => (b.comparePrice - b.price) - (a.comparePrice - a.price));
+
   return (
     <HomePageView
       heroBanners={heroBanners}
@@ -195,6 +207,8 @@ export default async function HomePage() {
       brands={brands}
       sellers={sellerRows}
       deal={deal}
+      dealOfDay={discountedMapped[0] || null}
+      discountedProducts={discountedMapped.slice(0, 10)}
       reviews={liveReviews.map((r) => ({
         id: r.id,
         rating: r.rating,

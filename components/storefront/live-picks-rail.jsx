@@ -73,12 +73,12 @@ export function LivePicksRail({
       actionLabel="Go to marketplace"
       autoScroll
       autoScrollInterval={6000}
-      itemClassName="w-[160px] sm:w-[184px] lg:w-[calc((100%-5rem)/5)]"
+      itemClassName="w-[132px] sm:w-[148px]"
       className="border-y border-market-line bg-white"
       fadeClassName="from-white"
     >
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product.id} product={product} compact />
       ))}
     </ProductRail>
   );
