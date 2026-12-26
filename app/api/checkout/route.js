@@ -23,6 +23,11 @@ import { generateDeliveryOtp } from "@/lib/marketplace-statuses";
 import { recordOrderFinancials, recordSettledPayment } from "@/lib/finance";
 import { settleOrderWallets } from "@/lib/order-settlement";
 import { debitWallet } from "@/lib/wallet";
+import {
+  releaseExpiredReservations,
+  reservationTtlForMethod,
+  reserveOrderStock,
+} from "@/lib/stock-reservations";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +72,11 @@ export async function POST(request) {
       return jsonError("Sign in to your account before checkout", [], 401);
     }
     const customerId = session.user.id;
+
+    // Opportunistically free stock from abandoned/expired payment attempts.
+    await releaseExpiredReservations().catch((err) => {
+      console.error("[checkout] reservation sweep failed", err);
+    });
 
     const body = await request.json();
     const parsed = checkoutBodySchema.safeParse(body);
@@ -353,20 +363,17 @@ export async function POST(request) {
               sellerEarning: line.sellerEarning,
             },
           });
-
-          const sd = line.stockDecrement;
-          if (sd.type === "variant") {
-            await tx.productVariant.update({
-              where: { id: sd.id },
-              data: { stock: { decrement: sd.qty } },
-            });
-          } else {
-            await tx.product.update({
-              where: { id: sd.id },
-              data: { stockQuantity: { decrement: sd.qty } },
-            });
-          }
         }
+
+        // Atomically hold stock for the order. Wallet orders are paid in this
+        // same transaction, so their reservations are consumed immediately;
+        // other methods hold stock until payment settles, fails, or expires.
+        await reserveOrderStock(tx, {
+          orderId: order.id,
+          lines: orderLines,
+          consume: isWallet,
+          ttlMinutes: reservationTtlForMethod(paymentMethod),
+        });
 
         if (isWallet) {
           // recordSettledPayment ran before the order lines existed, so settle

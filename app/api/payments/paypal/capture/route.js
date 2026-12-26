@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { jsonError, jsonSuccess } from "@/lib/api-response";
 import { capturePayPalOrder, isPayPalConfigured } from "@/lib/paypal";
 import { notify } from "@/lib/notify";
+import { consumeOrderReservations } from "@/lib/stock-reservations";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export async function POST(request) {
         where: { orderId: order.id, method: "paypal" },
         data: { status: "completed", reference: captured.captureId || paypalOrderId },
       });
+      await consumeOrderReservations(tx, order.id);
     });
 
     if (order.customerId) {

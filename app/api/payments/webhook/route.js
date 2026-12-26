@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { getStripe } from "@/lib/stripe";
 import { recordSettledPayment } from "@/lib/finance";
+import { consumeOrderReservations, releaseOrderReservations } from "@/lib/stock-reservations";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,7 @@ export async function POST(request) {
             paymentMethod: order.paymentMethod,
             reference: pi.id,
           });
+          await consumeOrderReservations(tx, orderId);
         });
         break;
       }
@@ -117,6 +119,7 @@ export async function POST(request) {
             where: { orderId, type: "receivable", status: "pending" },
             data: { status: "failed", note: `Provider declined payment: ${reason}` },
           });
+          await releaseOrderReservations(tx, orderId);
         });
         break;
       }

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { jsonError, jsonSuccess } from "@/lib/api-response";
 import { getStripe } from "@/lib/stripe";
+import { consumeOrderReservations } from "@/lib/stock-reservations";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,7 @@ export async function POST(request) {
             where: { orderId: order.id, method: "stripe" },
             data: { status: "completed", reference: paymentIntentId },
           });
+          await consumeOrderReservations(tx, order.id);
         });
       }
       return jsonSuccess({ code: order.code, status: "paid" });

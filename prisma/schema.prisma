@@ -356,11 +356,35 @@ model Order {
   deliveryOtp           String?
   deliveryOtpVerifiedAt DateTime?
   statusHistory         OrderStatusHistory[]
+  stockReservations     StockReservation[]
   deliveryAssignments   DeliveryAssignment[]
   refunds               Refund[]
   financialRecords      FinancialRecord[]
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
+}
+
+/// Stock held for an unpaid order. Created atomically when stock is
+/// decremented at checkout; consumed once payment is confirmed, or released
+/// (stock restored) when payment fails, the order is cancelled, or the hold
+/// expires. Prevents overselling and lost stock on abandoned/failed payments.
+model StockReservation {
+  id          String    @id @default(cuid())
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  variantId   String?
+  quantity    Int
+  status      String    @default("held")
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  releasedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([orderId])
+  @@index([status, expiresAt])
+  @@index([productId])
 }
 
 model OrderItem {

@@ -4,6 +4,7 @@ import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { adminOrderPatchSchema } from "@/lib/validators/order";
 import { sendTemplateEmail } from "@/lib/email";
 import { notify } from "@/lib/notify";
+import { consumeOrderReservations, releaseOrderReservations } from "@/lib/stock-reservations";
 
 export const dynamic = "force-dynamic";
 
@@ -122,6 +123,18 @@ export async function PATCH(request, context) {
 
       if (Object.keys(data).length > 0) {
         await tx.order.update({ where: { id }, data });
+      }
+
+      // Keep stock reservations in sync with admin status changes.
+      if (data.paymentStatus === "paid") {
+        await consumeOrderReservations(tx, id);
+      }
+      if (
+        data.paymentStatus === "failed" ||
+        data.paymentStatus === "cancelled" ||
+        (data.orderStatus === "cancelled" && before.paymentStatus !== "paid")
+      ) {
+        await releaseOrderReservations(tx, id);
       }
 
       const after = await tx.order.findFirst({

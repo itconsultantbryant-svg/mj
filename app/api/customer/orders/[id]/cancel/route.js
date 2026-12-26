@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { jsonSuccess, jsonError } from "@/lib/api-response";
 import { requireSessionRoles } from "@/lib/api-auth";
 import { notifyMany } from "@/lib/notify";
+import { releaseOrderReservations } from "@/lib/stock-reservations";
 
 export const dynamic = "force-dynamic";
 
@@ -38,44 +39,42 @@ export async function POST(_request, context) {
       return jsonError("Paid orders must be cancelled by support; request a refund instead", [], 400);
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.order.update({
-        where: { id: order.id },
+    const cancelled = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          orderStatus: { in: ["pending", "accepted"] },
+          paymentStatus: { notIn: ["paid", "refunded"] },
+        },
         data: {
           orderStatus: "cancelled",
           paymentStatus: order.paymentStatus === "pending" ? "cancelled" : order.paymentStatus,
         },
       });
+      if (claimed.count !== 1) return false;
 
-      for (const line of order.items) {
-        if (line.variantId) {
-          await tx.productVariant.update({
-            where: { id: line.variantId },
-            data: { stock: { increment: line.quantity } },
-          });
-        } else if (line.productId) {
-          await tx.product.update({
-            where: { id: line.productId },
-            data: { stockQuantity: { increment: line.quantity } },
-          });
-        }
-        if (line.id) {
-          await tx.orderItem.update({
-            where: { id: line.id },
-            data: { deliveryStatus: "cancelled" },
-          });
-        }
-      }
+      // Restore stock from held reservations (idempotent, never double-restores).
+      await releaseOrderReservations(tx, order.id);
+
+      await tx.orderItem.updateMany({
+        where: { orderId: order.id },
+        data: { deliveryStatus: "cancelled" },
+      });
 
       await tx.orderStatusHistory.create({
         data: {
           orderId: order.id,
           status: "cancelled",
-          comment: "Cancelled by customer",
+          comment: "Cancelled by customer — held stock released",
           createdBy: gate.session.user.email || gate.session.user.id,
         },
       });
+      return true;
     });
+
+    if (!cancelled) {
+      return jsonError("This order can no longer be cancelled", [], 409);
+    }
 
     const sellerIds = [...new Set(order.items.map((l) => l.sellerId).filter(Boolean))];
     if (sellerIds.length > 0) {
