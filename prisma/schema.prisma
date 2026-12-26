@@ -102,6 +102,7 @@ model Customer {
   interactions      UserInteraction[]
   chatSessions      ChatSession[]
   pushSubscriptions PushSubscription[]
+  supportTickets    SupportTicket[]
 }
 
 model OtpCode {
@@ -360,6 +361,7 @@ model Order {
   deliveryAssignments   DeliveryAssignment[]
   refunds               Refund[]
   financialRecords      FinancialRecord[]
+  supportTickets        SupportTicket[]
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
 }
@@ -705,6 +707,51 @@ model Payout {
 }
 
 // ─── MARKETING ───────────────────────────────────────────────
+
+/// Buyer-protection support ticket. Every complaint gets a public reference
+/// number, an order link (when relevant), evidence attachments, and an
+/// auditable threaded conversation between the customer and support.
+model SupportTicket {
+  id                 String                 @id @default(cuid())
+  reference          String                 @unique
+  customerId         String
+  customer           Customer               @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orderId            String?
+  order              Order?                 @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  category           String                 @default("other")
+  subject            String
+  description        String
+  attachments        String?
+  status             String                 @default("open")
+  priority           String                 @default("normal")
+  assignedTo         String?
+  resolution         String?
+  satisfactionRating Int?
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  messages           SupportTicketMessage[]
+
+  @@index([customerId, createdAt])
+  @@index([status, priority])
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model SupportTicketMessage {
+  id          String        @id @default(cuid())
+  ticketId    String
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorRole  String
+  authorName  String?
+  body        String
+  attachments String?
+  isInternal  Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}
 
 model FlashDeal {
   id        String          @id @default(cuid())

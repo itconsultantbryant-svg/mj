@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   Heart,
   LayoutDashboard,
+  LifeBuoy,
   MapPin,
   Package,
   RotateCcw,
@@ -22,6 +23,7 @@ const links = [
   { href: "/dashboard/reviews", label: "Reviews", Icon: Star },
   { href: "/dashboard/refunds", label: "Refunds", Icon: RotateCcw },
   { href: "/dashboard/wallet", label: "Wallet", Icon: Wallet },
+  { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
   { href: "/dashboard/addresses", label: "Addresses", Icon: MapPin },
   { href: "/dashboard/settings", label: "Settings", Icon: Settings },
 ];
